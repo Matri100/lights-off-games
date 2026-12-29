@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Long Shadow</title>
+<meta name="description" content="The sun kills you. Surf the dunes, hide in the shadows of walking giants, and bring them down. An endless action game in your browser.">
+<meta property="og:title" content="Long Shadow">
+<meta property="og:description" content="The sun kills you. Surf the dunes, hide in the shadows of walking giants, and bring them down. An endless action game in your browser.">
+<meta property="og:image" content="__ORIGIN__/art/long-shadow.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1c0d08;--ink:#fff4e2;--dim:#e0bd98;--hot:#ff8a2b;--cy:#5fe9d3;--am:#ffc857;--c:"Big Shoulders Display","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1{font:800 clamp(64px,10vw,148px)/.82 var(--c);margin:0 0 18px;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0 0 18px;max-width:46ch}button{font:700 17px/1 Figtree,system-ui,sans-serif;border:0;border-radius:3px;cursor:pointer;color:inherit;background:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--cy);outline-offset:3px}button:disabled{opacity:.6;cursor:default}
+.menu{position:fixed;inset:0;z-index:8;overflow:auto;text-shadow:0 1px 12px #1c0d08;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,390px);gap:28px clamp(24px,5vw,80px);align-items:end;padding:clamp(20px,4.4vw,64px);background:linear-gradient(90deg,#1c0d08e0 0,#1c0d0878 45%,#1c0d0818 70%,#1c0d0840 100%)}
+#play{min-height:58px;padding:0 34px;font:800 30px/1 var(--c);background:var(--hot);color:#2a0f02}#play:hover:enabled{background:#ffa552}
+.row{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}.home{color:inherit;font-weight:700;display:inline-flex;align-items:center;min-height:50px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 18px;margin:0 0 22px;color:var(--dim)}dt{color:var(--ink);font-weight:700}dd{margin:0}
+#stats dd{color:var(--ink);font-variant-numeric:tabular-nums}#stats dt{color:var(--dim);font-weight:500}#rank{color:var(--cy);font-weight:700;min-height:1.5em;margin-bottom:12px}#warn{color:var(--am)}
+label{display:flex;align-items:center;gap:12px;color:var(--dim);margin-top:16px}input[type=range]{accent-color:var(--cy);width:150px;min-height:32px}
+#board{background:#2a1409e6;padding:20px 20px 16px;border-radius:4px;align-self:end}#board h2{font:800 34px/1 var(--c);margin:0 0 10px}
+.tabs{display:flex;gap:4px;margin-bottom:8px}.tabs button{min-height:40px;padding:0 14px;color:var(--dim);font-size:15px}.tabs button[aria-selected=true]{background:#6b3214;color:var(--ink)}
+#rows{list-style:none;margin:0 0 12px;padding:0;min-height:300px}#rows li{display:grid;grid-template-columns:2.1em minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:4px 6px;border-radius:2px;line-height:1.35}#rows li.none{display:block;color:var(--dim)}#rows .r{color:var(--dim);font-variant-numeric:tabular-nums}#rows .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rows .s{font-weight:700;font-variant-numeric:tabular-nums}#rows .you{background:var(--cy);color:#04241f}#rows .you .r{color:#04241f}
+#who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;justify-content:space-between}#name{font-weight:700;color:var(--cy)}#roll{min-height:40px;padding:0 12px;background:#6b3214;font-size:15px}#boardNote{margin:8px 0 0;color:var(--am);font-size:15px}
+#mute{position:fixed;right:14px;top:12px;z-index:9;min-height:40px;padding:0 14px;background:#2a1409cc;font-size:14px}
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;text-shadow:0 0 10px #1c0d08,0 1px 3px #1c0d08;font-family:var(--c);font-weight:800}
+#top{position:absolute;left:0;right:0;top:14px;text-align:center}#score{font-size:60px;line-height:.9;font-variant-numeric:tabular-nums}#combo{font-size:46px;line-height:1;color:var(--hot)}#chain{font-size:22px;line-height:1.1;font-weight:600}
+.bar{height:7px;background:#1c0d08a0;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;transform-origin:left;background:var(--ink)}#comboBox{width:170px;margin:5px auto 0;opacity:0}#comboBox.show{opacity:1}#fall{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:40px;color:var(--am);opacity:0}#fall.show{opacity:1}#comboBar{background:var(--hot)!important}
+#lb{position:absolute;left:0;right:0;margin:auto;bottom:26px;width:min(520px,56vw);text-align:center}#heatBox{height:16px;border-radius:3px}#heat{background:linear-gradient(90deg,#ffd27a,#ff7a1e 60%,#ff2f12)!important}#heatBox.ice{outline:3px solid var(--cy)}#heatBox.hot{animation:pulse .34s infinite alternate}@keyframes pulse{to{outline:4px solid #ff2f12}}#state{font:800 27px/1.25 var(--c);min-height:1.25em}#state.sun{color:var(--am)}#state.shade{color:var(--cy)}
+#rb{position:absolute;right:26px;bottom:24px;text-align:right;font:700 21px/1.35 var(--c)}#glideBox{width:120px;margin-left:auto}#glide{background:var(--am)!important}#lt{position:absolute;left:26px;top:16px;font:800 26px/1.2 var(--c)}#lt small{display:block;font:700 20px/1.25 var(--c);color:var(--dim)}
+.mk{position:absolute;left:0;top:0;opacity:0;font:800 21px/1 var(--c);white-space:nowrap}.mk.show{opacity:1}.mk i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;transform:rotate(45deg);background:var(--cy);box-shadow:0 0 0 2px #1c0d08}.mk span{position:absolute;left:14px;top:-10px}.mk.left span{left:auto;right:14px}#shadeAt i{border-radius:50%;background:#2b1a4a;box-shadow:0 0 0 3px var(--ink)}
+#cross{position:absolute;left:50%;top:50%;--g:9px}#cross b{position:absolute;background:var(--ink);box-shadow:0 0 5px #1c0d08}#cross b:nth-child(-n+2){width:9px;height:2px;top:-1px}#cross b:nth-child(n+3){width:2px;height:9px;left:-1px}#cross b:nth-child(1){right:var(--g)}#cross b:nth-child(2){left:var(--g)}#cross b:nth-child(3){bottom:var(--g)}#cross b:nth-child(4){top:var(--g)}
+#cross u{position:absolute;left:-1.5px;top:-1.5px;width:3px;height:3px;border-radius:50%;background:var(--ink)}#cross s{position:absolute;inset:0;opacity:0;transform:rotate(45deg)}#cross s::before,#cross s::after{content:"";position:absolute;background:#fff}#cross s::before{left:-15px;top:-1px;width:30px;height:2.5px}#cross s::after{top:-15px;left:-1px;height:30px;width:2.5px}#cross.hit s{opacity:1}#cross.head s::before,#cross.head s::after{background:var(--am)}
+#hookAt{position:absolute;left:0;top:0;opacity:0}#hookAt.show{opacity:1}#hookAt i{position:absolute;left:-19px;top:-19px;width:38px;height:38px;border:3px solid var(--cy);border-radius:50%}#hookAt span{position:absolute;left:26px;top:-15px;white-space:nowrap;font-size:22px;color:var(--cy)}
+#msg{position:absolute;left:0;right:0;top:max(29%,212px);text-align:center;font-size:44px;line-height:1}#msg.hot{color:var(--hot)}#msg.bad{color:var(--am)}#msg.cool{color:var(--cy)}#tip{position:absolute;left:16px;right:16px;bottom:15%;margin:auto;text-align:center;font:600 29px/1.15 var(--c);max-width:28em}#use{position:absolute;left:0;right:0;top:58%;text-align:center;font-size:26px;color:var(--am)}
+.pop{position:absolute;left:0;top:0;white-space:nowrap;font:600 23px/1 var(--c)}.pop b{font-weight:800;font-size:29px}.pop.air{color:var(--hot)}
+#dirs{position:absolute;left:50%;top:50%}#dirs i{position:absolute;left:-34px;top:-190px;width:68px;height:12px;background:#ff3a4a;border-radius:50%/100% 100% 0 0;transform-origin:34px 190px}
+@media(max-width:900px){.menu{grid-template-columns:minmax(0,1fr);align-items:start}#rows{min-height:0}h1{font-size:68px;margin-top:44px}}
+@media(max-height:700px) and (min-width:901px){#keys{font-size:14px;line-height:1.35}h1{font-size:84px}#rows li{padding:2px 6px}#rows{min-height:240px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="A rider surfing dunes in the shadow of walking giants"></canvas>
+<div id="hud" hidden>
+  <div id="marks"></div><div id="shadeAt" class="mk"><i></i><span id="shadeD"></span></div><div id="pops"></div><div id="dirs"></div><div id="hookAt"><i></i><span id="hookD"></span></div>
+  <div id="top"><div id="score">0</div><div id="combo"></div><div class="bar" id="comboBox"><i id="comboBar"></i></div><div id="chain"></div></div>
+  <div id="lt"><span id="day"></span><small id="clock"></small></div>
+  <div id="cross"><b></b><b></b><b></b><b></b><u></u><s></s></div>
+  <div id="msg" role="status"></div><div id="tip"></div>
+  <div id="lb"><div id="state"></div><div class="bar" id="heatBox"><i id="heat"></i></div></div>
+  <div id="rb">Glide<div class="bar" id="glideBox"><i id="glide"></i></div></div>
+</div>
+<button id="mute" type="button" aria-pressed="false">Sound on</button>
+<main class="menu" id="menu">
+  <section>
+    <h1 id="head">Long Shadow</h1>
+    <p id="text">The sun kills you in seconds, and the only shade is moving. Surf from shadow to shadow, tear the power cells out of the giants, and find the next one before you burn. It never ends. You do.</p>
+    <p id="warn" hidden>This game needs a mouse and keyboard, so play it on a computer.</p>
+    <dl id="stats" hidden></dl><p id="rank" role="status"></p>
+    <dl id="keys"><dt>W A S D, mouse</dt><dd>surf and look</dd><dt>Left click or E</dt><dd>throw the hook: smash raiders and cells, or swing up onto a giant</dd><dt>Space</dt><dd>jump, then hold it to glide</dd><dt>Esc</dt><dd>pause</dd></dl>
+    <div class="row"><button id="play" type="button" disabled>Loading</button><a class="home" href="/">All games</a></div>
+    <label>Mouse speed <input id="sens" type="range" min="0.2" max="3" step="0.05"></label>
+  </section>
+  <aside id="board"><h2>Scoreboard</h2><div class="tabs" role="tablist"><button id="t-day" type="button" role="tab" aria-selected="true">Last 24 hours</button><button id="t-all" type="button" role="tab" aria-selected="false">All time</button></div><ol id="rows"></ol><div id="who"><span>You are <span id="name">…</span></span><button id="roll" type="button" hidden>New name</button></div><p id="boardNote" role="status"></p></aside>
+</main>
+<script src="/lib/three.min.js"></script><script src="/neon-freefall/three-extra.js"></script><script src="sim.js"></script><script src="view.js"></script><script src="sound.js"></script><script src="main.js"></script>
+</body>
+</html>

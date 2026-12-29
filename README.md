@@ -1,8 +1,8 @@
 # Lights Off Games
 
-A small site for browser games. Horror: Deep End, Under the Bed, Zielona Linia, Outpost Nine and Lost Child. Action: Neon Freefall.
+A small site for browser games. Horror: Deep End, Under the Bed, Zielona Linia, Outpost Nine and Lost Child. Action: Long Shadow and Neon Freefall.
 
-Neon Freefall’s models and pictures are fetched and shrunk by `npm run build`. Its scoreboard is `scores.js`, which keeps scores in `/data` (a Railway volume) or in `.data` on your own computer.
+The action games’ models and pictures are fetched and shrunk by `npm run build`. Their scoreboards are in `scores.js`, which keeps scores in `/data` (a Railway volume) or in `.data` on your own computer.
 
 ## Put it on Railway from this folder
 

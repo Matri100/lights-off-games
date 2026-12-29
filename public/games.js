@@ -1,10 +1,13 @@
 // To add a game: put its folder next to deep-end and under-the-bed, its picture in /art, and a block here.
 // kind: the heading it goes under. A new heading gets a block in KINDS too.
 const KINDS = [
-  { id: 'action', title: 'Action', note: 'New. Play solo and compare scores with friends.' },
+  { id: 'action', title: 'Action', note: 'Play solo, then compare scores with friends.' },
   { id: 'horror', title: 'Horror', note: 'Sudden, very loud scares. Not for young children.' }
 ];
 const GAMES = [
+  { slug: 'long-shadow', kind: 'action', title: 'Long Shadow', font: 'Big Shoulders Display', color: '#ff9a3c',
+    pitch: 'The sun kills you, and the only shade is moving. Surf the dunes, bring down walking giants, and find the next shadow before you burn.',
+    facts: ['Endless, and hotter every day', 'Shared scoreboard', 'Computer and mouse only'] },
   { slug: 'neon-freefall', kind: 'action', title: 'Neon Freefall', font: 'Saira Extra Condensed', color: '#ff5fae',
     pitch: 'Jump from plane to plane high over a neon city and shoot your way across. If you stop moving, your combo dies.',
     facts: ['First-person shooter', 'Shared scoreboard', 'Computer and mouse only'] },
