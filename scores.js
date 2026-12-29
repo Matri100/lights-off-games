@@ -26,7 +26,7 @@ function board(id) { const from = Date.now() - DAY; while (recent.length && rece
 const okId = b => typeof b.id === 'string' && /^[\w-]{8,24}$/.test(b.id) && same(b.key, hmac('player.' + b.id)) && players.has(b.id);
 const int = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
 // the most anyone could plausibly score in this many seconds
-const limit = s => 4000 + s * 900 + s * s * 9;
+const limit = s => 20000 + s * 1200 + s * s * 9;
 function handle(url, b, ip) {
   const now = Date.now(), h = hits.get(ip) || { n: 0, t: now }; if (now - h.t > 6e4) { h.n = 0; h.t = now; } h.n++; hits.set(ip, h); if (hits.size > 5000) hits.clear();
   if (h.n > 60) return [429, { error: 'Too many requests. Wait a minute.' }];

@@ -6,7 +6,7 @@ const T={g:21,run:11,accel:75,air:22,airMax:19,jump:9.6,boost:10.5,push:8,coyote
   gun:{rate:.092,dmg:14,mag:36,reload:1.05,spread:.006},cannon:{rate:.24,dmg:70,splash:4.5},
   hp:100,regen:16,rest:3,combo:7,burn:9.5,eye:1.62,fall:46};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
-const HP={sol:42,jet:42,drone:24,core:300},PTS={sol:100,jet:150,drone:80,core:600};
+const HP={sol:42,jet:42,drone:24,core:380},PTS={sol:100,jet:150,drone:80,core:600};
 function make(SH,R=Math.random){
   const between=(a,b)=>a+(b-a)*R(),pick=a=>a[R()*a.length|0];
   const p={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,on:null,last:null,boost:1,air:0,buf:0,hp:T.hp,rest:9,focus:1,ammo:T.gun.mag,reload:0,fire:0,hook:null,hookCd:0,mount:null,step:0,dip:0,since:0};
@@ -69,6 +69,7 @@ function make(SH,R=Math.random){
     const air=!p.on&&!p.mount;S.kills++;if(air){S.airKills++;p.boost=1}chain();p.focus=Math.min(1,p.focus+T.focus.kill);p.hp=Math.min(T.hp,p.hp+7);
     add(PTS[e.k]*(head?1.5:1),head?'Headshot':{sol:'Kill',jet:'Jetpack down',drone:'Drone',core:'Core destroyed'}[e.k],e.x,e.y+1.5,e.z);emit('kill',{e,air,head});
     if(e.v&&e.k==='sol'){e.v.crew--;if(e.v.crew<=0&&e.v.kind!=='airship')ignite(e.v)}
+    if(e.k==='core')p.hp=Math.min(T.hp,p.hp+25);
     if(e.k==='core'&&!S.E.some(q=>q.k==='core'&&q.hp>0&&q.v===e.v))ignite(e.v);
   }
   function hurt(d,x,z,why){if(S.over||S.god||p.safe>0)return;p.hp-=d;p.rest=0;emit('hurt',{d,x,z,why});if(p.hp<=0){p.hp=0;end('shot')}}
@@ -82,7 +83,7 @@ function make(SH,R=Math.random){
         if(e.k==='sol'){e.wait-=dt;const mx=e.tx-e.lx,mz=e.tz-e.lz,m=Math.hypot(mx,mz);if(m>.2&&e.wait<0){const s=Math.min(m,2.6*dt),nx=e.lx+mx/m*s,nz=e.lz+mz/m*s,h=top(v,v.x+nx,v.z+nz),h0=top(v,v.x+e.lx,v.z+e.lz);if(h!==null&&h0!==null&&Math.abs(h-h0)<.8){e.lx=nx;e.lz=nz;e.walk+=s}else{e.tx=e.lx;e.tz=e.lz}}else if(e.wait<0){e.wait=between(1.5,4.5);[e.tx,e.tz]=spot(v);const q=Math.hypot(e.tx-e.lx,e.tz-e.lz);if(q>9){e.tx=e.lx+(e.tx-e.lx)/q*9;e.tz=e.lz+(e.tz-e.lz)/q*9}}}
         e.x=v.x+e.lx;e.z=v.z+e.lz;const h=top(v,e.x,e.z);e.y=e.k==='core'?(h===null?v.y:h)+(e.up||0)-1.4:e.ly===undefined||h===null?(h===null?v.y:h):lerp(e.y,h,1-Math.exp(-14*dt));e.ly=1;
         e.face=Math.atan2(p.x-e.x,p.z-e.z);
-        if(d<(e.k==='core'?95:78)&&v.state!=='in'){e.fire-=dt*cool*Math.min(1.7,.8+L*.07)*(v===p.last?1:e.k==='core'?.8:d<45?.42:.2);if(e.fire<=0){if(e.burst<=0)e.burst=e.k==='core'?4:Math.min(4,2+Math.floor(L/5));shootAt(e,e.k==='core'?33:37+Math.min(12,L),e.k==='core'?.13:Math.max(.05,.16-L*.008),e.k==='core'?10:8);e.burst--;e.fire=e.burst>0?.16:between(2,3.8)}}
+        if(d<(e.k==='core'?95:78)&&v.state!=='in'){e.fire-=dt*cool*Math.min(1.7,.8+L*.07)*(v===p.last?1:e.k==='core'?.8:d<45?.42:.2);if(e.fire<=0){if(e.burst<=0)e.burst=e.k==='core'?3:Math.min(4,2+Math.floor(L/5));shootAt(e,e.k==='core'?33:37+Math.min(12,L),e.k==='core'?.17:Math.max(.05,.16-L*.008),e.k==='core'?7:7);e.burst--;e.fire=e.burst>0?.16:e.k==='core'?between(3,5):between(2,3.8)}}
       }else if(e.k==='jet'){
         e.a+=dt*e.spin;const r=e.r+Math.sin(e.age*.8)*4,gx=p.x+Math.sin(e.a)*r,gz=p.z+Math.cos(e.a)*r-4,gy=Math.max(p.y+1,-22)+3.5+Math.sin(e.age*1.3+e.a)*3.2,ax=(gx-e.x)*2.1-e.vx*1.7,ay=(gy-e.y)*2.4-e.vy*1.9,az=(gz-e.z)*2.1-e.vz*1.7;e.vx+=ax*dt;e.vy+=ay*dt;e.vz+=az*dt;const n=Math.hypot(e.vx,e.vy,e.vz);if(n>24){e.vx*=24/n;e.vy*=24/n;e.vz*=24/n}e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;e.face=Math.atan2(p.x-e.x,p.z-e.z);
         if(d<60){e.fire-=dt*cool;if(e.fire<=0){shootAt(e,34+Math.min(10,L),.09,6);e.burst=e.burst>0?e.burst-1:2;e.fire=e.burst>0?.2:between(1.9,3.2)}}
