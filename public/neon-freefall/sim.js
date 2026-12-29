@@ -78,7 +78,7 @@ function make(SH,R=Math.random){
         if(e.k==='sol'){e.wait-=dt;const mx=e.tx-e.lx,mz=e.tz-e.lz,m=Math.hypot(mx,mz);if(m>.2&&e.wait<0){const s=Math.min(m,2.6*dt),nx=e.lx+mx/m*s,nz=e.lz+mz/m*s,h=top(v,v.x+nx,v.z+nz),h0=top(v,v.x+e.lx,v.z+e.lz);if(h!==null&&h0!==null&&Math.abs(h-h0)<.8){e.lx=nx;e.lz=nz;e.walk+=s}else{e.tx=e.lx;e.tz=e.lz}}else if(e.wait<0){e.wait=between(1.5,4.5);[e.tx,e.tz]=spot(v);const q=Math.hypot(e.tx-e.lx,e.tz-e.lz);if(q>9){e.tx=e.lx+(e.tx-e.lx)/q*9;e.tz=e.lz+(e.tz-e.lz)/q*9}}}
         e.x=v.x+e.lx;e.z=v.z+e.lz;const h=top(v,e.x,e.z);e.y=e.k==='core'?(h===null?v.y:h)+(e.up||0)-1.4:e.ly===undefined||h===null?(h===null?v.y:h):lerp(e.y,h,1-Math.exp(-14*dt));e.ly=1;
         e.face=Math.atan2(p.x-e.x,p.z-e.z);
-        if(d<(e.k==='core'?95:78)&&v.state!=='in'){e.fire-=dt*cool*Math.min(1.7,.8+L*.07);if(e.fire<=0){if(e.burst<=0)e.burst=e.k==='core'?4:Math.min(4,2+Math.floor(L/5));shootAt(e,e.k==='core'?33:37+Math.min(12,L),e.k==='core'?.12:Math.max(.045,.1-L*.004),e.k==='core'?10:8);e.burst--;e.fire=e.burst>0?.16:between(1.7,3.4)}}
+        if(d<(e.k==='core'?95:78)&&v.state!=='in'){e.fire-=dt*cool*Math.min(1.7,.8+L*.07);if(e.fire<=0){if(e.burst<=0)e.burst=e.k==='core'?4:Math.min(4,2+Math.floor(L/5));shootAt(e,e.k==='core'?33:37+Math.min(12,L),e.k==='core'?.13:Math.max(.05,.16-L*.008),e.k==='core'?10:8);e.burst--;e.fire=e.burst>0?.16:between(2,3.8)}}
       }else if(e.k==='jet'){
         e.a+=dt*e.spin;const r=e.r+Math.sin(e.age*.8)*4,gx=p.x+Math.sin(e.a)*r,gz=p.z+Math.cos(e.a)*r-4,gy=Math.max(p.y+1,-22)+3.5+Math.sin(e.age*1.3+e.a)*3.2,ax=(gx-e.x)*2.1-e.vx*1.7,ay=(gy-e.y)*2.4-e.vy*1.9,az=(gz-e.z)*2.1-e.vz*1.7;e.vx+=ax*dt;e.vy+=ay*dt;e.vz+=az*dt;const n=Math.hypot(e.vx,e.vy,e.vz);if(n>24){e.vx*=24/n;e.vy*=24/n;e.vz*=24/n}e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;e.face=Math.atan2(p.x-e.x,p.z-e.z);
         if(d<60){e.fire-=dt*cool;if(e.fire<=0){shootAt(e,35+Math.min(10,L),.07,7);e.burst=e.burst>0?e.burst-1:2;e.fire=e.burst>0?.2:between(1.9,3.2)}}
@@ -123,8 +123,8 @@ function make(SH,R=Math.random){
     p.air+=dt;const h=p.hook;
     if(p.buf>0){if(p.air<T.coyote&&p.vy<=0&&!h)leap();else if(h){p.hook=null;p.hookCd=T.hook.cd*.5;p.vy=Math.max(p.vy,0)+6.5;p.buf=0;emit('jump')}else if(p.boost>0){p.boost--;p.buf=0;p.vy=Math.max(p.vy*.3,0)+T.boost;p.vx+=(wx||wz?wx:-s)*T.push;p.vz+=(wx||wz?wz:-c)*T.push;emit('boost')}}
     if(h){h.t+=dt;const x=h.v.x+h.lx,z=h.v.z+h.lz,q=top(h.v,x,z),y=(q===null?h.v.y:q)+1.6,dx=x-p.x,dy=y-(p.y+.9),dz=z-p.z,d=Math.hypot(dx,dy,dz)||1;h.x=x;h.y=y-.8;h.z=z;const a=T.hook.pull*dt;p.vx+=dx/d*a;p.vy+=dy/d*a+T.g*dt*.92;p.vz+=dz/d*a;const drag=Math.exp(-1.5*dt);p.vx*=drag;p.vy*=drag;p.vz*=drag;const m=Math.hypot(p.vx,p.vy,p.vz);if(m>T.hook.max){p.vx*=T.hook.max/m;p.vy*=T.hook.max/m;p.vz*=T.hook.max/m}
-      if(d<3||h.t>T.hook.time||h.v.state==='fall'){p.hook=null;p.hookCd=T.hook.cd;p.boost=1;if(d<5){p.vx*=.32;p.vz*=.32;p.vy=clamp(p.vy,3.5,7)}emit('unhook')}}
-    else{const sp=Math.hypot(p.vx,p.vz);steer(wx,wz,Math.max(T.run,Math.min(sp,T.airMax)),wx||wz?T.air:1.5,dt)}
+      if(d<3||h.t>T.hook.time||h.v.state==='fall'){p.hook=null;p.hookCd=T.hook.cd;p.boost=1;if(d<5){p.vx=p.vx*.1+h.v.vx;p.vz=p.vz*.1+h.v.vz;p.vy=3.6;p.calm=.55}emit('unhook')}}
+    else{const sp=Math.hypot(p.vx,p.vz);p.calm=Math.max(0,(p.calm||0)-dt);steer(wx,wz,Math.max(T.run,Math.min(sp,T.airMax)),wx||wz?T.air:1.5,dt)}
     const oy=p.y,ox=p.x,oz=p.z;p.vy-=T.g*dt;p.vy=Math.max(p.vy,-42);p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
     for(const v of S.V){if(v.state==='fall'||v.state==='gone')continue;const q=top(v,p.x,p.z);if(q===null)continue;const b=bot(v,p.x,p.z);
       if(p.vy-v.vy<=0&&p.y<=q&&oy>=q-v.dy-1.1&&!(h&&h.v!==v&&h.t<.25)){land(v,q);return}

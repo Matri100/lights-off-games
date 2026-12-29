@@ -2,7 +2,7 @@ const SIM=require('../public/neon-freefall/sim.js'),fs=require('fs');const SH=JS
 function play(skill,max=420){const S=SIM.make(SH),p=S.p,D=1/120;let react=0,why='',hold=0,ev={};let tgt=null,stuck=0;
  while(!S.over&&S.t<max){for(const [k,v] of S.out.splice(0))ev[k]=(ev[k]||0)+1;
   // aim: at an enemy, or at the next plane
-  const burning=p.on&&(p.on.state==='burn')&&p.on.burn<7,alone=p.on&&!S.E.some(e=>e.v===p.on)&&p.on.state!=='burn'&&p.since>1.2,go=!p.on&&!p.mount&&S.t>1.5||burning||alone||p.since>skill.stay;
+  const burning=p.on&&(p.on.state==='burn')&&p.on.burn<7,alone=p.on&&!S.E.some(e=>e.v===p.on)&&p.on.state!=='burn'&&p.since>1.2,go=!p.on&&!p.mount&&S.t>1.5&&!(p.calm>0)||burning||alone||p.since>skill.stay;
   const look=(x,y,z,k)=>{const dx=x-p.x,dy=y-(p.y+1.62),dz=z-p.z,d=Math.hypot(dx,dz);let a=Math.atan2(-dx,-dz)-p.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));const b=Math.atan2(dy,d)-p.pitch;p.yaw+=a*Math.min(1,k*D);p.pitch+=b*Math.min(1,k*D);return Math.hypot(a,b)};
   S.in.f=S.in.r=0;S.in.shoot=false;S.in.aim=false;
   if(go&&!(p.hook)){ // nearest good plane
