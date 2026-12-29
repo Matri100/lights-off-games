@@ -59,7 +59,7 @@ const STEPS=[
  ],
  [
   "12",
-  "p.hp=0;S.over='shot';S.out.push(['over','shot']);S.score=48250;S.kills=61;S.maxCombo=14;S.planes=11",
+  "p.hp=0;S.over='shot';S.out.push(['over','shot']);S.score=14250;S.kills=61;S.maxCombo=14;S.planes=11",
   3000
  ]
 ];
