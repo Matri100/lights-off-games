@@ -30,6 +30,7 @@ main{flex:1}
 .game p{margin:0 0 14px;max-width:40ch;text-shadow:0 1px 6px #000}
 .game ul{list-style:none;margin:0 0 20px;padding:0;display:flex;flex-wrap:wrap;gap:2px 18px;color:var(--dim);font-size:15px}
 .play{align-self:flex-start;display:inline-flex;align-items:center;min-height:50px;padding:0 28px;border-radius:4px;background:var(--c);color:#0b0c0e;font:700 22px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+@media(min-width:960px){.horror{grid-template-columns:repeat(6,1fr)}.horror .game{grid-column:span 2}.horror .game:nth-child(3n+1):nth-last-child(2),.horror .game:nth-child(3n+2):last-child{grid-column:span 3}}
 /* one game alone in its row gets a wide picture */
 .grid .game:only-child img{object-position:50% 42%}.grid:has(.game:only-child){grid-auto-rows:minmax(min(520px,70vh),1fr)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.game:hover img{transform:none}}
@@ -38,7 +39,7 @@ main{flex:1}
 <body>
 <header><h1>Lights Off Games</h1><p>Games you can play right here in your browser.</p></header>
 <main id="games"></main>
-<footer><p>The horror games have sudden, very loud scares. Not for young children.</p><p>Best on a computer, with headphones.</p></footer>
+<footer><p>Best on a computer, with headphones.</p></footer>
 <script src="/games.js"></script>
 <script>
 document.getElementById('games').innerHTML = KINDS.map(k => `<section aria-labelledby="k-${k.id}"><div class="kind"><h2 id="k-${k.id}">${k.title}</h2><p>${k.note}</p></div><div class="grid ${k.id}">` + GAMES.filter(g => g.kind === k.id).map(g => `<a class="game" href="/${g.slug}/" style="--c:${g.color}">
