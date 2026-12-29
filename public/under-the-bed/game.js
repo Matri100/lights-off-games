@@ -29,6 +29,7 @@ const after=(t,f)=>later.push({t,f});
 // a line of dialogue: the recording, placed where the speaker is, and its subtitle
 const LINES={
   s_wake:['Sam: “Hey… are you awake? There’s something under my bed.”',4],s_check:['Sam: “Can you check? Please? It was scratching.”',3.5],s_there:['Sam: “It’s under there.”',2.5],s_back:['Sam: “Did you look… all the way in the back?”',3],
+  s_hand:['Sam: “Don’t let go of my hand. Please.”',2.6],s_notme:['Sam: “That wasn’t me.”',2],s_me:['Sam: “It’s me. Is it gone?”',2.4],s_stay:['Sam: “Okay. I’ll count to a hundred.”',2.6],s_home:['Sam: “I want to go home.”',2],s_close:['Sam: “I can hear it.”',1.8],s_moved:['Sam, somewhere else: “I moved. I’m in here now.”',3],s_better:['Sam: “Okay. I’m okay.”',2],b_hush:['You: “Shh. Shh. I’ve got you.”',2.4],b_stay:['You: “Stay in here. Don’t come out for anyone but me.”',2.8],b_getsam:['You: “It’s open. I have to get Sam.”',2.4],b_who:['You: “Sam is right here. So who is that?”',2.8],m_me:['“It’s me. Is it gone?”',3],
   s_run:['Sam: “RUN!”',1.8],s_car:['Sam, outside: “I got out the window! I’m by the car! Get out of the house!”',4],s_hurry:['Sam: “Come on! Hurry! Hurry!”',2.5],
   b_again:['You: “Again? Okay, buddy. Let’s go look.”',2.6],b_deal:['You: “Okay. I’ll look, and then you go back to sleep. Deal?”',3],b_see:['You: “See? There’s nothing there.”',1.9],b_cut:['You: “Sam, there’s noth—”',.8],
   b_locked:['You: “Locked. There has to be another way out.”',2.8],b_stuck:['You: “No. No, no. It won’t open.”',2.4],b_come:['You: “Come on. Come on, open!”',1.6],b_open:['You: “It’s open!”',1.6],b_sam:['You: “Sam?”',1.5],b_wait:['You: “Wait. Sam is outside.”',2.4],b_map:['You: “Sam drew this. He knew.”',2.4],b_what:['You: “What was that?”',1.8],
@@ -42,18 +43,66 @@ function deal(){
 }
 function reset(story){
   deal();tried=[];exit=null;map=false;force=null;later=[];fake=null;blind=0;wface=null;nextFx=16;lastFx='';told={};rage=false;eatT=0;runT=0;quiet(1);swapPictures(false);
-  for(const d of H.doors){const o=d.kind==='exit'?0:story?(d===samDoor||d===myDoor?1:0):(d===samDoor||Math.random()<.45?1:0);d.open=d.want=o;d.work=0;d.said=0}
+  for(const d of H.doors){const o=d.kind==='exit'?0:story?(d===samDoor||d===myDoor?1:0):(d===samDoor||Math.random()<.45?1:0);d.open=d.want=o;d.work=0;d.said=0;d.unl=0}
   Object.assign(me,{vx:0,vz:0,pitch:0,low:false,wind:1,puffed:0,light:true,hid:null,search:null});
   Object.assign(it,{x:1.2,z:1.4,hx:1,hz:0,state:'under',t:0,path:null,aware:0,seen:99,step:0,walk:0,crawl:1,stall:0,visits:0,calmT:0,hum:4,breath:2,saw:0,wait:0,hold:2,see:0,re:0});
-  Object.assign(sam,{x:10.5,z:5.35,yaw:0,path:null,gone:!story,car:false});
+  Object.assign(sam,{x:10.5,z:5.35,yaw:0,path:null,gone:!story,car:false,at:null,hand:false,fake:false,cry:0});
   if(story){act='ask';lampsOn=1;Object.assign(me,{x:10.5,z:2.5,yaw:Math.PI});after(1.1,()=>speak('s_wake',sam.x,sam.z,1.5))}
   else begin();
 }
 const samDoor=H.doors.find(d=>d.x===3.9),myDoor=H.doors.find(d=>d.x===10.5&&d.z===4.5);
 function begin(){
-  act='play';lampsOn=0;sam.gone=true;Object.assign(me,{x:3.75,z:3.2,yaw:Math.PI,pitch:0,low:false,light:true});it.state='emerge';it.t=0;it.x=1.35;it.z=1.75;
-  quiet(1);after(.15,()=>speak('s_run',3,3.4,1.5));after(2.4,()=>speak('s_car',3,-.6,2.4));
+  act='play';lampsOn=0;samReset();took=wrongSam=false;Object.assign(sam,{x:4.2,z:3.5});tip('');Object.assign(me,{x:3.75,z:3.2,yaw:Math.PI,pitch:0,low:false,light:true});it.state='emerge';it.t=0;it.x=1.35;it.z=1.75;
+  quiet(1);after(.15,()=>speak('s_run',3,3.4,1.5));after(2.2,()=>speak('s_hand',sam.x,sam.z,1.5));after(5.2,()=>tip(touch?'Sam comes with you. “Hand” holds his hand or lets go. Look at a hiding place and tap it to hide him there.':'Sam comes with you. Q holds his hand or lets go. Look at a hiding place and press Q to hide him there.',13));
 }
+
+/* ---------- Sam: he comes with you, and he is only six ---------- */
+const MOOD=[[.25,'calm'],[.5,'nervous'],[.75,'scared'],[1,'about to cry']];
+let hushT=0,callT=0;
+const near=(d=1.6)=>!sam.at&&Math.hypot(sam.x-me.x,sam.z-me.z)<d;
+function samReset(){Object.assign(sam,{fear:.35,hand:true,at:null,cry:0,cryT:0,fake:false,alone:0,asked:false,re:0,move:0,path:null,gone:false,car:false,said:0});hushT=0}
+function samStep(dt){
+  const d=Math.hypot(sam.x-me.x,sam.z-me.z),m=Math.hypot((sam.at?sam.at.x:sam.x)-it.x,(sam.at?sam.at.z:sam.z)-it.z),chase=it.state==='chase';
+  const hush=(keys.KeyR||keys.Hush)&&(near(1.8)||me.hid&&sam.at===me.hid)&&!force&&!me.search;hushT=hush?hushT+dt:0;
+  // what scares him, and what helps
+  let k=sam.at&&!me.hid?.008:.013;if(!me.light&&!me.hid)k+=.02;if(m<6)k+=.035*(1-m/6)+.01;if(chase)k+=.05;if(sam.hand&&!sam.at)k-=m<3.5?.03:.055;if(hush)k-=.24;if(rage)k=-.1;
+  sam.fear=clamp(sam.fear+k*dt,0,1);
+  if(sam.fear>=1&&!sam.cry&&!sam.fake){sam.cry=1;sam.cryT=0;if(!told.cry){told.cry=1;tip(touch?'Sam is crying, and it can hear him. Hold “Hush” to calm him down.':'Sam is crying, and it can hear him. Hold R to calm him down.',9)}}
+  if(sam.cry){if(sam.fear<.55){sam.cry=0;if(sayT<=0)speak('s_better',sam.x,sam.z,1.4)}else if(!hush&&(sam.cryT-=dt)<0){sam.cryT=4;play('x_cry',ac?at(sam.x,sam.z,.9):null,2.2);noise(16,sam.x,sam.z)}}
+  if(hush&&hushT>.05&&hushT-dt<=.05&&sayT<=0&&sam.fear>.5)speak('b_hush');
+  // it gets to him, or finds you both by the crying
+  if(sam.cry&&!hush&&m<1.7&&it.state!=='emerge'){if(sam.at&&!me.hid||me.hid){took=!me.hid;return caught()}}
+  if(sam.at){
+    if(!me.hid){sam.alone+=dt;
+      if(!sam.fake&&!sam.moved&&sam.alone>22&&d>4&&!told.swap&&it.state==='prowl'&&Math.random()<dt*.05){ // he moved. something else is in there now
+        const o=H.spots.filter(s=>s!==sam.at&&s.room!==sam.at.room&&Math.hypot(s.x-me.x,s.z-me.z)>3).sort((a,b)=>Math.hypot(a.x-sam.at.x,a.z-sam.at.z)-Math.hypot(b.x-sam.at.x,b.z-sam.at.z));if(o.length){told.swap=1;sam.fake=true;sam.old=sam.at;sam.real=o[0]}}
+      if((callT-=dt)<0){callT=16+Math.random()*8;if(sam.fake&&told.met&&!me.search)speak('s_moved',sam.real.x,sam.real.z,2.6);else if(!sam.fake&&sam.alone>10&&d<6)speak('s_close',sam.x,sam.z,1.5)}}
+    return;
+  }
+  // walk with him
+  const fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw);let tx=me.x-fx*.7,tz=me.z-fz*.7;if(sam.hand){const x=me.x-fz*.46+fx*.72,z=me.z+fx*.46+fz*.72;if(H.clear(me.x,me.z,x,z)){tx=x;tz=z}else{tx=me.x-fx*.45;tz=me.z-fz*.45}}
+  const q=Math.hypot(tx-sam.x,tz-sam.z),sp=rage?5.4:sam.hand?4.6:2.3+(chase?.9:0);sam.move=0;
+  if(q>(sam.hand?.08:.45)&&!(me.hid)){const ox=sam.x,oz=sam.z;if(H.clear(sam.x,sam.z,tx,tz)&&q<5){const s=Math.min(q,sp*dt);sam.x+=(tx-sam.x)/q*s;sam.z+=(tz-sam.z)/q*s;sam.path=null}else{if((sam.re-=dt)<0||!sam.path){sam.re=.45;go(sam,tx,tz)}if(sam.path)walkTo(sam,sp,dt)}
+    const mv=Math.hypot(sam.x-ox,sam.z-oz);if(mv>1e-4){sam.move=1;sam.step+=mv;const a=Math.atan2(sam.x-ox,sam.z-oz);let e=a-sam.yaw;e=Math.atan2(Math.sin(e),Math.cos(e));sam.yaw+=e*Math.min(1,dt*9)}
+    for(const o of H.doors)if(o.kind!=='exit'&&!o.want&&Math.hypot(o.x-sam.x,o.z-sam.z)<.6)o.want=1}
+  if(sam.hand&&d>2.6){sam.hand=false;hit('cloth')}
+  if(it.state!=='emerge'&&m<.75&&!me.hid&&chase){took=true;return caught()}
+  if(!told.home&&sam.fear>.72&&sayT<=0){told.home=1;speak('s_home',sam.x,sam.z,1.5)}
+}
+let took=false;
+function hand(){ // take his hand, let go, or tell him to hide
+  if(mode!=='play'||act!=='play'||rage||me.hid)return;const g=target();
+  if(g&&(g.t==='hide')&&near(2.6)&&!force){sam.at=g.h;sam.x=g.h.x;sam.z=g.h.z;sam.hand=false;sam.alone=0;sam.moved=0;callT=14;hit('cloth');speak('b_stay');after(2.9,()=>{if(sam.at&&!sam.fake)speak('s_stay',sam.x,sam.z,1.4)});return}
+  if(g&&g.t==='sam'){ // ask first
+    if(sam.fake&&g.h===sam.old){told.met=1;callT=5;speak('m_me',g.h.x,g.h.z,2)}else speak('s_me',g.h.x,g.h.z,1.6);return}
+  if(near(1.9)){sam.hand=!sam.hand;hit('cloth');if(sam.hand)force=null}
+}
+function fetch_(h){
+  if(sam.fake&&h===sam.old){me.yaw=Math.atan2(-(h.x-me.x),-(h.z-me.z));took=false;wrongSam=true;return caught()}
+  Object.assign(sam,{at:null,x:h.ex,z:h.ez,hand:true,alone:0,cry:0,fake:false,moved:1});if(H.clear(me.x,me.z,h.ex,h.ez)&&Math.hypot(me.x-h.ex,me.z-h.ez)<.4){sam.x=me.x+.3;sam.z=me.z}sam.fear=Math.min(sam.fear,.6);hit('cloth');
+}
+let wrongSam=false,tipT=0;function tip(s,t=9){$('tip').textContent=s;$('tip').hidden=!s;tipT=t}
+const samHere=h=>sam.at===h&&!(sam.fake&&h!==sam.old)||sam.fake&&h===sam.real;
 
 /* ---------- movement ---------- */
 function collide(o,r){
@@ -141,7 +190,7 @@ function prowlTo(name){
     else{const o=all.filter(r=>r!==mine);if(early)o.sort((a,b)=>Math.hypot(c(b)[0]-me.x,c(b)[1]-me.z)-Math.hypot(c(a)[0]-me.x,c(a)[1]-me.z)).splice(4);k=o[Math.random()*o.length|0]||all[0]}}
   const r=H.rooms[k].r;for(let i=0;i<12;i++){const x=lerp(r[0]+.6,r[2]-.6,Math.random()),z=lerp(r[1]+.6,r[3]-.6,Math.random());if(H.clear(x,z,x+.01,z)){if(go(it,x,z))return}}
 }
-function caught(){if(mode!=='play')return;mode='eat';eatT=0;me.hid=null;force=null;slam('x_catch')}
+function caught(){if(mode!=='play')return;tip('');mode='eat';eatT=0;me.hid=null;force=null;slam('x_catch')}
 
 /* ---------- things you can use ---------- */
 function target(){
@@ -152,8 +201,8 @@ function target(){
   if(act==='ask')test(sam.x,1,sam.z,3.4,()=>({t:'talk',s:'Talk to Sam'}),.1);
   if(act==='bed'||act==='follow'){test(1.6,.4,1.6,2,()=>({t:'look',s:'Look under the bed'}),.12)}
   if(act==='play')for(const f of H.finds)if(!f.done&&f.room===room)test(f.x,f.y,f.z,1.35,()=>({t:'find',f,s:'Search the '+f.name}),.06);
-  if(act==='play')for(const s of H.spots)if(s.room===room)test(s.x,s.type==='bed'?.35:1.2,s.z,1.6,()=>({t:'hide',h:s,s:'Hide '+s.name}));
-  for(const d of H.doors)test(d.x,1.1,d.z,1.5,()=>({t:'door',d,s:d.kind==='exit'?(d.want||tried.includes(d)||rage?'':(d.work>.3?`Keep forcing the ${d.name}`:`Force the ${d.name}`)):d.want?'Close the door':'Open the door'}),-.03);
+  if(act==='play')for(const s of H.spots)if(s.room===room)test(s.x,s.type==='bed'?.35:1.2,s.z,1.6,()=>samHere(s)?({t:'sam',h:s,s:'Take Sam’s hand'}):({t:'hide',h:s,s:'Hide '+s.name}));
+  for(const d of H.doors)test(d.x,1.1,d.z,1.5,()=>({t:'door',d,s:d.kind==='exit'?(d.want||tried.includes(d)||rage?'':d.unl?(near(4)?'Run for the car':'Get Sam first'):(d.work>.3?`Keep forcing the ${d.name}`:`Force the ${d.name}`)):d.want?'Close the door':'Open the door'}),-.03);
   return best&&best.s?best:null;
 }
 function use(){
@@ -161,13 +210,15 @@ function use(){
   if(g.t==='talk'){act='follow';speak('b_again');after(2.4,()=>speak('s_check',sam.x,sam.z,1.5));go(sam,4.35,3.7)}
   else if(g.t==='look'){act='look';lookT=0;me.light=true;later=[];cues={}}
   else if(g.t==='door'){const d=g.d;
-    if(d.kind==='exit'){if(act!=='play')return say('It’s the middle of the night, and Sam is waiting.',3);force={d,t:0,x:me.x,z:me.z};return}
+    if(d.kind==='exit'){if(act!=='play')return say('It’s the middle of the night, and Sam is waiting.',3);if(d.unl){if(near(4))flee(d);return}sam.hand=false;force={d,t:0,x:me.x,z:me.z};return}
     if(d.want&&Math.hypot(d.x-me.x,d.z-me.z)<.42)return;
     d.want=d.want?0:1;hit('creak',d);noise(me.low?1.5:T.hear.door,d.x,d.z)}
   else if(g.t==='find'){me.search={f:g.f,t:0,x:me.x,z:me.z};hit('drawer')}
-  else if(g.t==='hide'){const s=g.h;it.saw=it.state==='chase'&&it.seen<1.1&&Math.hypot(it.x-me.x,it.z-me.z)<7;me.hid=s;me.x=s.x;me.z=s.z;me.yaw=s.yaw;me.pitch=0;me.vx=me.vz=0;me.light=false;hit('cloth')}
-  else if(g.t==='exit'){const s=me.hid;me.hid=null;me.x=s.ex;me.z=s.ez;hit('cloth');noise(1.6)}
+  else if(g.t==='sam')fetch_(g.h);
+  else if(g.t==='hide'){const s=g.h;it.saw=it.state==='chase'&&it.seen<1.1&&Math.hypot(it.x-me.x,it.z-me.z)<7;me.hid=s;me.x=s.x;me.z=s.z;me.yaw=s.yaw;me.pitch=0;me.vx=me.vz=0;me.light=false;hit('cloth');if(near(3.4)){sam.at=s;sam.x=s.x;sam.z=s.z;sam.hand=false;sam.with=1}else sam.with=0}
+  else if(g.t==='exit'){const s=me.hid;me.hid=null;me.x=s.ex;me.z=s.ez;hit('cloth');noise(1.6);if(sam.at===s&&sam.with&&!sam.fake)Object.assign(sam,{at:null,x:s.ex,z:s.ez,hand:true,with:0})}
 }
+function flee(d){exit=d;d.want=1;rage=true;me.wind=1;me.puffed=0;fake=null;wface=null;blind=0;later=[];sam.hand=true;hit('unlock');speak('b_open');after(1.5,()=>speak('s_hurry',sam.x,sam.z,2.4))}
 
 /* ---------- one fixed step ---------- */
 function step(dt){
@@ -177,12 +228,12 @@ function step(dt){
   if(act==='look'){lookT+=dt;if(lookT>FACE+1.9){try{localStorage.setItem('underbed-seen','1')}catch(e){}seenStory=true;begin()}return}
   // player
   let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stick.y,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+stick.x;const n=Math.max(1,Math.hypot(f,r));f/=n;r/=n;
-  const moving=Math.hypot(f,r)>.15;let run=(keys.ShiftLeft||keys.ShiftRight)&&moving&&!me.low&&!me.puffed;
+  if(act==='play'&&hushT>.05){f*=.25;r*=.25}const moving=Math.hypot(f,r)>.15;let run=(keys.ShiftLeft||keys.ShiftRight)&&moving&&!me.low&&!me.puffed;
   me.low=!!(keys.KeyC||keys.ControlLeft);if(me.low)run=false;
   me.wind=clamp(me.wind+(run?-dt/T.wind:dt/(moving?9:6)),0,1);if(me.wind<=0&&!me.puffed){me.puffed=1;hit('pant')}if(me.puffed&&me.wind>.4)me.puffed=0;
   me.eye=lerp(me.eye,me.hid?me.hid.y:me.low?.85:1.62,1-Math.exp(-10*dt));
   if(!me.hid){
-    const sp=run?T.run:me.low?T.sneak:T.walk,s=Math.sin(me.yaw),c=Math.cos(me.yaw),k=1-Math.exp(-12*dt),ox=me.x,oz=me.z;
+    const sp=(run?T.run:me.low?T.sneak:T.walk)*(act==='play'&&sam.hand&&!rage?.93:1),s=Math.sin(me.yaw),c=Math.cos(me.yaw),k=1-Math.exp(-12*dt),ox=me.x,oz=me.z;
     me.vx=lerp(me.vx,(-s*f+c*r)*sp,k);me.vz=lerp(me.vz,(-c*f-s*r)*sp,k);me.x+=me.vx*dt;me.z+=me.vz*dt;collide(me,.24);
     const m=Math.hypot(me.x-ox,me.z-oz);me.step+=m;
     if(me.step>(run?1.5:me.low?.8:1.15)){me.step=0;hit('step',run?1:me.low?.18:.5);noise(run?T.hear.run:me.low?T.hear.sneak:T.hear.walk)}
@@ -191,14 +242,16 @@ function step(dt){
   if(force){const q=force,d=q.d;q.t+=dt;d.work=(d.work||0)+dt;
     if(Math.hypot(me.x-q.x,me.z-q.z)>.45||me.hid)force=null;
     else if(d.work>=T.pry){force=null;const ok=exit?exit===d:Math.random()<T.exitOdds[tried.length];
-      if(ok){exit=d;d.want=1;rage=true;me.wind=1;me.puffed=0;fake=null;wface=null;blind=0;later=[];sam.gone=false;sam.car=true;sam.x=13.75;sam.z=24.6;hit('unlock');speak('b_open');after(1.5,()=>speak('s_hurry',sam.x,sam.z,4));after(5,()=>speak('s_hurry',sam.x,sam.z,4))}
+      if(ok){exit=d;if(near(4))flee(d);else{d.unl=1;hit('unlock');speak('b_getsam');noise(14,d.x,d.z)}}
       else{tried.push(d);hit('rattle',d);noise(14,d.x,d.z);speak(tried.length===1?'b_locked':'b_stuck');nextFx=Math.max(nextFx,5)}}
     else if((q.n=(q.n||0)-dt)<0){q.n=1.15;hit('rattle',d);if(q.t>1)noise(9,d.x,d.z);if(d.work>5&&!d.said){d.said=1;speak('b_come')}}}
   if(me.search){const q=me.search;q.t+=dt;if(Math.hypot(me.x-q.x,me.z-q.z)>.45)me.search=null;
     else if(q.t>1.25){me.search=null;q.f.done=1;noise(T.hear.search);
       if(q.f.item&&!rage){map=true;const left=H.exits.filter(d=>!tried.includes(d));exit=exit||left[Math.random()*left.length|0];for(const f of H.finds)f.item=null;hit('found');speak('b_map');after(2.6,()=>say(`It shows a stick man by the ${exit.name}, and a yellow sun outside.`,5))}else{hit('empty');say('Nothing.',1.4)}}}
+  if(tipT>0&&(tipT-=dt)<=0)tip('');
   // Sam
-  if(!sam.gone){
+  if(act==='play')samStep(dt);
+  else if(!sam.gone){
     if(act==='follow'){const ox=sam.x,oz=sam.z,far=Math.hypot(me.x-sam.x,me.z-sam.z)>4.5&&sam.pi>12;if(!far&&walkTo(sam,2.1,dt)){act='bed';later=[];speak('s_there',sam.x,sam.z,1.5)}const dx=sam.x-ox,dz=sam.z-oz;if(Math.hypot(dx,dz)>1e-4){sam.yaw=Math.atan2(dx,dz);sam.step+=Math.hypot(dx,dz)}else sam.yaw=Math.atan2(me.x-sam.x,me.z-sam.z)}
     else sam.yaw=Math.atan2(me.x-sam.x,me.z-sam.z);
     if(!sam.car&&Math.hypot(me.x-sam.x,me.z-sam.z)<.5){out(me,.24,sam.x-.12,sam.x+.12,sam.z-.12,sam.z+.12)}
@@ -226,8 +279,8 @@ function mind(dt){
   if(told.voice){if(!me.hid){bag.push('door','figure','figure','window');if(d>4.5)bag.push('light')}if(!told.frames&&runT>45)bag.push('frames','frames')}
   const k=bag.filter(b=>b!==lastFx)[Math.random()*bag.filter(b=>b!==lastFx).length|0]||bag[0];if(!k)return;lastFx=k;
   if(k==='voice'){ // it learned Sam's voice. it comes from wherever it really is
-    const all=['m_check','m_leave','m_dark','m_see','m_awake','m_play','m_bed'].filter(l=>!told[l]),l=told.voice?all[Math.random()*all.length|0]||'m_here':'m_here';told[l]=1;speak(l,it.x,it.z,3);it.hum=Math.max(it.hum,8);
-    if(!told.voice){told.voice=1;after(3.1,()=>{if(it.state!=='chase')speak('b_sam')})}else if(!told.wait){told.wait=1;after(3.6,()=>{if(it.state!=='chase')speak('b_wait')})}
+    const all=['m_check','m_leave','m_dark','m_see','m_awake','m_bed'].filter(l=>!told[l]),l=told.voice?all[Math.random()*all.length|0]||'m_here':'m_here';told[l]=1;speak(l,it.x,it.z,3);it.hum=Math.max(it.hum,8);
+    if(!told.voice){told.voice=1;after(3.1,()=>{if(it.state!=='chase')speak(near(4)?'s_notme':'b_sam',near(4)?sam.x:undefined,sam.z,1.5)})}else if(!told.wait){told.wait=1;after(3.6,()=>{if(it.state!=='chase'&&near(5))speak('b_who')})}
   }else if(k==='door'){
     const c=H.doors.filter(q=>q.kind!=='exit'&&!inView(q.x,q.z,.2)&&Math.hypot(q.x-me.x,q.z-me.z)>1&&Math.hypot(q.x-me.x,q.z-me.z)<8&&Math.hypot(q.x-it.x,q.z-it.z)>1)[0];if(c){c.want=c.want?0:1;hit('creak',c)}else nextFx=2;
   }else if(k==='light'){blind=2.4;hit('click');after(1.25,()=>speak('w_behind',me.x+Math.sin(me.yaw)*.5+Math.cos(me.yaw)*.35,me.z+Math.cos(me.yaw)*.5-Math.sin(me.yaw)*.35,1.6))}
@@ -446,7 +499,7 @@ function draw(dt){
   lamps.forEach((l,i)=>{l.intensity=lerp(l.intensity,lampsOn*(i===0?.95:.75),1-Math.exp(-(lampsOn?4:12)*dt));bulbs[i].material.color.setRGB(.12+l.intensity,.1+l.intensity*.82,.09+l.intensity*.55)});hemi.intensity=lerp(hemi.intensity,lampsOn?.26:me.hid?.5:H.outside(me.x,me.z)?.5:torch.intensity?.15:blind>0?.05:.22,.05);
   for(const [d,g] of doorM){const a=ease(d.open)*1.62*(d.kind==='front'?1:1);g.rotation.y=(d.ax==='h'?a:Math.PI/2+a)}
   for(const [f,g] of drawM)g.position.set(f.x+f.nx*(.006+f.slide*.2),f.y,f.z+f.nz*(.006+f.slide*.2));
-  kid.visible=!sam.gone&&(act!=='look'||lookT<FACE);kid.position.set(sam.x,0,sam.z);kid.rotation.y=sam.yaw;const w=act==='follow'?Math.sin(sam.step*7)*.5:0;kid.legs[0].rotation.x=w;kid.legs[1].rotation.x=-w;kid.arms[0].rotation.x=sam.car?-2.6+Math.sin(time*9)*.4:-w*.7;
+  kid.visible=!sam.gone&&!sam.at&&(act!=='look'||lookT<FACE);kid.position.set(sam.x,0,sam.z);kid.rotation.y=sam.yaw;const w=act==='follow'||act==='play'&&sam.move?Math.sin(sam.step*7)*.5:0;kid.position.y=act==='play'&&sam.cry?Math.abs(Math.sin(time*9))*.012:0;kid.legs[0].rotation.x=w;kid.legs[1].rotation.x=-w;kid.arms[0].rotation.x=act==='play'&&sam.hand?-1.9:-w*.7;
   $('fear').style.opacity=mode==='eat'?0:mode==='play'&&act==='play'?(it.state==='chase'?.6:near*.3):0;
   $('black').style.opacity=mode==='eat'?(eatT>.82?1:0):mode==='dead'?1:act==='look'&&lookT>FACE+.95&&mode==='play'?1:0;$('slit').className=me.hid&&mode==='play'?me.hid.type:'';
   R3.render(scene,cam);
@@ -464,14 +517,15 @@ function start(story){
 }
 function pause(){if(mode!=='play')return;mode='pause';if(ac)ac.suspend();release();menu('Paused','It can wait.','Keep going',true,false)}
 const unlock=()=>{if(document.pointerLockElement)document.exitPointerLock()};
-function dead(){mode='dead';release();unlock();menu('It found you',`${tried.length?`You tried ${tried.length===1?'one door':tried.length+' doors'}. `:''}It hears running, doors and drawers. When it comes for the noise, leave the lock and hide: your work on it isn’t lost. If it sounds like Sam and it’s inside the house, it isn’t Sam.`,'Try again',false,true)}
-function win(){if(mode!=='play')return;mode='won';release();unlock();quiet(1,.3);hit('win');menu('You both got out',`It took you ${clock(runT)}. Sam doesn’t say a word until the house is out of sight. Then he asks, very quietly, who was talking to you in there.`,'Escape again',false,true)}
-let goal='',useT='';
+function dead(){mode='dead';release();unlock();if(wrongSam)return menu('That wasn’t Sam','Sam doesn’t stay where you leave him if he gets too scared. Before you open a hiding place, ask who’s in there. Sam’s own voice is thin and quick. The other one is slow.','Try again',false,true);if(took)return menu('It has Sam','It hears him cry. Hold his hand while you walk, keep the flashlight on, and hush him before he starts. If you have to make noise, hide him first.','Try again',false,true);menu('It found you',`${tried.length?`You tried ${tried.length===1?'one door':tried.length+' doors'}. `:''}It hears running, doors and drawers. When it comes for the noise, leave the lock and hide: your work on it isn’t lost. If it sounds like Sam and he’s next to you, don’t follow it.`,'Try again',false,true)}
+function win(){if(mode!=='play')return;mode='won';release();unlock();quiet(1,.3);hit('win');menu('You both got out',`It took you ${clock(runT)}. Sam doesn’t say a word until the house is out of sight. Then he asks, very quietly, whose hand you were holding before you took his.`,'Escape again',false,true)}
+let goal='',useT='',samT='';
 function hud(){
-  let g;if(act==='ask')g='Talk to Sam';else if(act==='follow')g='Go with Sam to his room';else if(act==='bed')g='Check under the bed';else if(act==='look')g='';else if(rage)g='Get to the car!';else g=(map?`Get out by the ${exit.name}`:'Find a way out')+tried.map(d=>`<br><s>${d.name.charAt(0).toUpperCase()+d.name.slice(1)}</s>`).join('');
+  let g;if(act==='ask')g='Talk to Sam';else if(act==='follow')g='Go with Sam to his room';else if(act==='bed')g='Check under the bed';else if(act==='look')g='';else if(rage)g='Get to the car!';else if(exit&&exit.unl)g=`Bring Sam to the ${exit.name}`;else g=(map?`Get out by the ${exit.name}`:'Find a way out')+tried.map(d=>`<br><s>${d.name.charAt(0).toUpperCase()+d.name.slice(1)}</s>`).join('');
   if(g!==goal)$('goal').innerHTML=goal=g;
-  const t=act==='look'?null:target(),u=t?(touch?t.s:'E: '+t.s.charAt(0).toLowerCase()+t.s.slice(1)):'';if(u!==useT)$('use').textContent=useT=u;
+  const t=act==='look'?null:target(),u=t?(touch?t.s:'E: '+t.s.charAt(0).toLowerCase()+t.s.slice(1)+(t.t==='sam'?'   Q: ask who’s in there':t.t==='hide'&&near(2.6)&&!rage?(sam.at?'':'   Q: hide Sam here'):'')):'';if(u!==useT)$('use').textContent=useT=u;
   $('bar').hidden=!me.search&&!force;$('bar').firstElementChild.style.width=(force?force.d.work/T.pry:me.search?me.search.t/1.25:0)*100+'%';
+  {const v=act==='play'&&!rage&&!sam.fake||act==='play'&&sam.fake;$('sam').hidden=!v;if(v){const n=sam.fake?'hidden':sam.cry?'crying':MOOD.find(q=>sam.fear<=q[0])[1],s=`Sam: ${sam.at?(me.hid===sam.at?'with you, ':'hiding, ')+(sam.fake?'quiet':n):n+(sam.hand?', holding your hand':'')}`;if(s!==samT)$('samT').textContent=samT=s;$('samB').style.width=(sam.fake?20:sam.fear*100)+'%';$('sam').className=sam.cry?'bad':sam.fear>.7?'warn':''}}
   $('wind').style.opacity=me.wind<.99?1:0;$('wind').firstElementChild.style.width=me.wind*100+'%';$('dot').hidden=!!me.hid||act==='look';
 }
 
@@ -489,7 +543,7 @@ addEventListener('keydown',e=>{
   if(mode==='play'){
     if(/^(Space|Arrow)/.test(e.code)||(e.ctrlKey&&/^Key[WASDEFC]$/.test(e.code)))e.preventDefault();
     if(e.code==='Escape'||e.code==='KeyP')return pause();
-    if(e.code==='KeyE'&&!e.repeat)use();if(e.code==='KeyF'&&!e.repeat)flip();keys[e.code]=1;
+    if(e.code==='KeyE'&&!e.repeat)use();if(e.code==='KeyF'&&!e.repeat)flip();if(e.code==='KeyQ'&&!e.repeat)hand();keys[e.code]=1;
   }else if(e.code==='Enter'&&mode!=='eat'&&!$('play').disabled)start(false);
 });
 addEventListener('keyup',e=>{keys[e.code]=0});addEventListener('blur',()=>pause());document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
@@ -503,10 +557,10 @@ function moveStick(e){const b=$('stick').getBoundingClientRect(),x=(e.clientX-b.
 view.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e);else if(e.pointerId===dragId&&!locked){turnView(e.clientX-px,e.clientY-py,.0052);px=e.clientX;py=e.clientY}});
 for(const t of['pointerup','pointercancel'])view.addEventListener(t,e=>{if(e.pointerId===stickId){stickId=null;stick.x=stick.y=0;$('nub').style.transform=''}if(e.pointerId===dragId)dragId=null});
 const tap=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(mode==='play')f($(id))});
-tap('tUse',use);tap('tLight',flip);tap('tRun',b=>{keys.ShiftLeft=keys.ShiftLeft?0:1;keys.KeyC=0;$('tSneak').className='';b.className=keys.ShiftLeft?'on':''});tap('tSneak',b=>{keys.KeyC=keys.KeyC?0:1;keys.ShiftLeft=0;$('tRun').className='';b.className=keys.KeyC?'on':''});
+tap('tUse',use);tap('tHand',hand);tap('tHush',b=>{keys.Hush=1;b.className='on'});for(const n of['pointerup','pointercancel','pointerleave'])$('tHush').addEventListener(n,()=>{keys.Hush=0;$('tHush').className=''});tap('tLight',flip);tap('tRun',b=>{keys.ShiftLeft=keys.ShiftLeft?0:1;keys.KeyC=0;$('tSneak').className='';b.className=keys.ShiftLeft?'on':''});tap('tSneak',b=>{keys.KeyC=keys.KeyC?0:1;keys.ShiftLeft=0;$('tRun').className='';b.className=keys.KeyC?'on':''});
 $('play').addEventListener('click',()=>start(false));$('again').addEventListener('click',()=>start(true));
 $('mute').addEventListener('click',()=>{muted=!muted;if(ac){master.gain.setTargetAtTime(muted?0:.85,ac.currentTime,.02);loud.gain.value=muted?0:.96}$('mute').textContent=muted?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',muted);$('mute').blur()});
-$('keys').innerHTML=(touch?[['Left thumb','move'],['Right thumb','look'],['Use','doors, drawers, hiding places'],['Sneak','quiet, and hidden behind low furniture']]:[['W A S D','move'],['Mouse','look (left and right arrows also turn)'],['E or click','doors, drawers, hiding places'],['Shift','run, which is loud'],['C','sneak'],['F','flashlight'],['Esc','pause']]).map(k=>`<dt>${k[0]}</dt><dd>${k[1]}</dd>`).join('');
+$('keys').innerHTML=(touch?[['Left thumb','move'],['Right thumb','look'],['Use','doors, drawers, hiding places'],['Sneak','quiet, and hidden behind low furniture'],['Hand','hold Sam’s hand, hide him, or ask who’s there'],['Hush','hold to calm him']]:[['W A S D','move'],['Mouse','look (left and right arrows also turn)'],['E or click','doors, drawers, hiding places'],['Shift','run, which is loud'],['C','sneak'],['F','flashlight'],['Q','hold Sam’s hand, hide him, or ask who’s there'],['R','hold to hush him'],['Esc','pause']]).map(k=>`<dt>${k[0]}</dt><dd>${k[1]}</dd>`).join('');
 
 /* ---------- loop ---------- */
 // drop detail in steps on slow machines, on the start screen too, and leave time for clicks
@@ -530,11 +584,11 @@ function frame(now){
 function boot(){
   const fail=e=>{console.error(e);$('text').textContent='This game needs 3D graphics, and this browser could not start them. Try a current version of Chrome, Edge, Firefox or Safari.';$('play').textContent='Cannot start'};
   if(!window.THREE)return fail('three.js did not load');
-  for(const k of[...Object.keys(LINES),'x_under','x_catch','x_breath'])fetch(k+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>{raw[k]=b;if(ac&&!buf[k])ac.decodeAudioData(b.slice(0)).then(q=>{buf[k]=q})}).catch(e=>console.warn(k,e));
+  for(const k of[...Object.keys(LINES),'x_under','x_catch','x_breath','x_cry'])fetch(k+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>{raw[k]=b;if(ac&&!buf[k])ac.decodeAudioData(b.slice(0)).then(q=>{buf[k]=q})}).catch(e=>console.warn(k,e));
   const files={shut:'face-shut.webp',open:'face-open.webp',floor:'floor.jpg',wall:'wall.jpg'},n=Object.keys(files).length;let left=n;
   for(const k in files)new THREE.TextureLoader().load(files[k],t=>{tx[k]=t;$('play').textContent=`Loading ${n-(--left)} of ${n}`;if(left)return;
     try{build();for(const d of[samDoor,myDoor])d.open=d.want=1;sam.x=3.05;sam.z=3.35;sam.yaw=-2.2;$('play').disabled=false;$('play').textContent='Start';requestAnimationFrame(frame)}catch(e){fail(e)}},undefined,()=>fail(files[k]+' did not load'));
 }
-window.bed={me,it,sam,keys,T,H,step,use,reset,target,start,noise,EYE,get mode(){return mode},set mode(v){mode=v},get act(){return act},set act(v){act=v},get tried(){return tried},get exit(){return exit},set exit(v){exit=v},get fake(){return fake},set fake(v){fake=v},get told(){return told},get buf(){return buf},get blind(){return blind},get force(){return force},get wface(){return wface},set wface(v){wface=v},FACE,swapPictures,get lookT(){return lookT},get eatT(){return eatT},get rage(){return rage},go,walkTo};
+window.bed={hand,samReset,near,get took(){return took},get wrongSam(){return wrongSam},me,it,sam,keys,T,H,step,use,reset,target,start,noise,EYE,get mode(){return mode},set mode(v){mode=v},get act(){return act},set act(v){act=v},get tried(){return tried},get exit(){return exit},set exit(v){exit=v},get fake(){return fake},set fake(v){fake=v},get told(){return told},get buf(){return buf},get blind(){return blind},get force(){return force},get wface(){return wface},set wface(v){wface=v},FACE,swapPictures,get lookT(){return lookT},get eatT(){return eatT},get rage(){return rage},go,walkTo};
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot();
 }

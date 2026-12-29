@@ -10,8 +10,8 @@ const GAMES = [
     pitch: 'You’re the last dispatcher in the Warsaw metro. The matcha monster never runs, but it can’t walk through your train.',
     facts: ['Drive a train to block him', 'Polish voices, English subtitles', 'Loud jump scares'] },
   { slug: 'under-the-bed', title: 'Under the Bed', font: 'Gochi Hand', color: '#f0c987',
-    pitch: 'Your little brother wants you to check for monsters. You always check, and there is never anything there.',
-    facts: ['Stealth and escape', 'Headphones make it worse', 'Loud jump scares'] },
+    pitch: 'Your little brother wants you to check for monsters. Tonight you have to get him out of the house before he cries.',
+    facts: ['Keep Sam calm and quiet', 'Headphones make it worse', 'Loud jump scares'] },
   { slug: 'deep-end', title: 'Deep End', font: 'Barlow Condensed', color: '#8fe0c4',
     pitch: 'Get to the lit door on the far side of the pool. If you fall in, get out fast.',
     facts: ['Jumping, five levels and more', 'A new route every time', 'Jump scares'] }
