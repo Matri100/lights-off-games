@@ -1,5 +1,8 @@
 // To add a game: put its folder next to deep-end and under-the-bed, its picture in /art, and a block here.
 const GAMES = [
+  { slug: 'lost-child', title: 'Lost Child', font: 'Caprasimo', color: '#f3cd63',
+    pitch: 'You run the lost children’s desk at a closed amusement park. Check who comes to the window. Some of them aren’t children.',
+    facts: ['Check, question, decide', 'Five endings', 'Loud jump scares'] },
   { slug: 'outpost-nine', title: 'Outpost Nine', font: 'Chakra Petch', color: '#ff9a4a',
     pitch: 'One night alone in the Arctic, and never enough power. Someone is outside in Jonas’s parka. Jonas is dead.',
     facts: ['Survive from 22:00 to 06:00', 'Heat, lights, cameras, locks or radio', 'Loud jump scares'] },
