@@ -29,7 +29,7 @@ const STEPS=[
  ],
  [
   "06",
-  "S.in.aim=false;const e=S.E.find(e=>e.k==='sol');p.on=e.v;p.last=e.v;p.x=e.v.x+e.lx;p.z=e.v.z+e.lz+5;p.y=S.top(e.v,p.x,p.z)||e.v.y+4;p.yaw=0;p.pitch=0;S.in.shoot=true",
+  "S.in.aim=false;const e=S.E.find(e=>e.k==='sol');p.on=e.v;p.last=e.v;p.x=e.v.x+e.lx;p.z=e.v.z+e.lz+4;e.wait=9;e.tx=e.lx;e.tz=e.lz;p.y=S.top(e.v,p.x,p.z)||e.v.y+4;p.yaw=0;p.pitch=0;S.in.shoot=true",
   240
  ],
  [

@@ -3,12 +3,12 @@ import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@
 const OUT = new URL('../public/neon-freefall/', import.meta.url).pathname, CDN = 'https://d8j0ntlcm91z4.cloudfront.net/user_3NbXrRICgxDaZxGC9V0mhslU3KV/hf_20261229_', LIVE = 'https://lights-off-games-production.up.railway.app/neon-freefall/';
 // turn: radians so that the nose points to -z. size: metres for the model's unit. eng: engine flames [x, y, z, radius] in model units after turning
 const MODELS = {
-  cargo: { src: '184809_0fe681af-0ac9-4bd9-b468-5d4c7206b5af', tex: 1536, turn: Math.PI, size: 46, c: .4, eng: [[.233, -.01, .06, .032], [-.233, -.01, .06, .032], [0, .02, .47, .05]] },
-  fighter: { src: '184810_9377acc0-ac98-45a7-9829-56f71180fd09', tex: 1024, turn: -Math.PI / 2, size: 17, c: .35, eng: [[.083, .03, .36, .042], [-.083, .03, .36, .042]] },
+  cargo: { src: '184809_0fe681af-0ac9-4bd9-b468-5d4c7206b5af', tex: 1536, turn: Math.PI, size: 46, c: .4, eng: [[.233, -.01, .06, .02], [-.233, -.01, .06, .02], [0, .02, .47, .026]] },
+  fighter: { src: '184810_9377acc0-ac98-45a7-9829-56f71180fd09', tex: 1024, turn: -Math.PI / 2, size: 17, c: .35, eng: [[.083, .03, .36, .03], [-.083, .03, .36, .03]] },
   bomber: { src: '184811_8dfeb919-80ab-4998-8a56-b2febb2f287f', tex: 1536, turn: 0, size: 44, c: .4, eng: [[.211, -.01, .13, .02], [-.211, -.01, .13, .02]] },
-  airship: { src: '184812_dc23d4ca-e441-4c3d-a009-fd3110f686de', tex: 2048, turn: Math.PI / 2, size: 112, c: .8, eng: [[0, 0, .47, .06]] },
-  soldier: { src: '184813_ede1fed1-506f-425e-b54b-a2371d7407e1', tex: 1024, turn: -2.77, size: 1.86 },
-  gun: { src: '184814_cc334e30-a2c0-414f-8fb4-21cc4c8f8c7b', tex: 1024, turn: 3.405, size: .4 }
+  airship: { src: '184812_dc23d4ca-e441-4c3d-a009-fd3110f686de', tex: 2048, turn: Math.PI / 2, size: 112, c: .8, eng: [[0, 0, .45, .035]] },
+  soldier: { src: '184813_ede1fed1-506f-425e-b54b-a2371d7407e1', tex: 1024, turn: -2.42, size: 1.86 },
+  gun: { src: '184814_cc334e30-a2c0-414f-8fb4-21cc4c8f8c7b', tex: 1024, turn: 3.405 - Math.PI, size: .4 }
 };
 const PICS = { sky: ['184751_f9addf08-fb2d-4fda-bf02-b8b87d3bb153', 3072], facade: ['184753_05f325f5-2b43-4408-aa0d-21e08bd5d427', 1024], ads: ['184755_f22799da-0add-466a-961b-2372bfe2b234', 1024] };
 const get = async u => { for (let i = 0; ; i++) { try { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ' ' + u); return new Uint8Array(await r.arrayBuffer()); } catch (e) { if (i >= 3) throw e; await new Promise(r => setTimeout(r, 1500 * (i + 1))); } } };
