@@ -38,7 +38,7 @@ const TIPS=[['Click to shoot. Clear both soldiers off this plane.',()=>S.kills>=
 function hud(raw){
   const p=S.p;set('score',fmt(S.score));const m=1+Math.min(16,Math.max(0,S.combo-1))*.25;set('combo',S.combo>1?`x${m.toFixed(m%1?2:0).replace(/0$/,'')}`:'');set('chain',S.combo>1?`${S.combo} combo`:'');flag('comboBox','show',S.combo>1);flag('fall','show',!p.on&&!p.mount&&!p.hook&&p.vy<-15&&p.hookCd<=0);css('comboBar','transform',`scaleX(${S.combo>1?clamp(S.comboT/7,0,1).toFixed(2):0})`);
   css('hp','transform',`scaleX(${(p.hp/100).toFixed(2)})`);flag('hpBox','low',p.hp<35);set('ammo',p.mount?p.mount.ammo:p.reload>0?'Reloading':p.ammo);flag('ammo','low',!p.mount&&p.ammo<9);css('focus','transform',`scaleX(${p.focus.toFixed(2)})`);
-  flag('i-boost','on',p.boost>0);flag('i-hook','on',p.hookCd<=0);
+  flag('i-boost','on',p.boost>0);set('i-saves',S.saves+(S.saves===1?' rescue':' rescues'));flag('i-saves','on',S.saves>0);flag('i-hook','on',p.hookCd<=0);
   const g=p.hook?null:S.aimHook();if(g&&p.hookCd<=0){const h=S.top(g.v,g.v.x+g.lx,g.v.z+g.lz),q=VIEW.project(g.v.x+g.lx,h+1.1,g.v.z+g.lz);if(q.on){css('hookAt','transform',`translate(${q.x.toFixed(0)}px,${q.y.toFixed(0)}px)`);flag('hookAt','show',true);set('hookD',Math.round(g.d)+' m')}else flag('hookAt','show',false)}else flag('hookAt','show',false);
   const o=p.mount?p.last:p.on,b=o&&o.state==='burn';flag('burn','show',!!b);if(b)set('burnT',Math.ceil(o.burn)+'');set('use',S.canUse()?'F: take the gun turret':p.mount?'F: leave the turret':'');
   const boss=S.boss;flag('boss','show',!!boss);if(boss){let a=0,c=0;for(const e of S.E)if(e.k==='core'&&e.v===boss){a+=Math.max(0,e.hp)}for(const e of S.E)if(e.k==='core')c=e.max*SHAPES.airship.cores.length;css('bossBar','transform',`scaleX(${clamp(a/(c||1),0,1).toFixed(3)})`)}
@@ -50,7 +50,7 @@ function hud(raw){
 }
 function drain(){for(const [k,v] of S.out.splice(0)){
   VIEW.event(S,k,v);SOUND.event(S,k,v);
-  if(k==='hit'){hitT=.09;if(v.head)headT=.16}else if(k==='points')pop(v);else if(k==='combo')msg(`${v} combo`,1.5,'hot');else if(k==='boss')msg('Warship ahead: destroy the red cores',4,'bad');else if(k==='bossdown')msg('Warship destroyed. Get off it!',3.4,'hot');else if(k==='hurt'){if(dirs.length<5){const e=document.createElement('i');$('dirs').append(e);dirs.push({e,x:v.x,z:v.z,t:.9})}if(S.p.hp<30&&!S.lowT){S.lowT=1;SOUND.say('v_low');setTimeout(()=>{S.lowT=0},9000)}}else if(k==='boost')S.boosted=1;else if(k==='dropped')msg('Combo lost',1.1);else if(k==='over')over(v)}
+  if(k==='hit'){hitT=.09;if(v.head)headT=.16}else if(k==='points')pop(v);else if(k==='combo')msg(`${v} combo`,1.5,'hot');else if(k==='boss')msg('Warship ahead: destroy the red cores',4,'bad');else if(k==='bossdown')msg('Warship destroyed. Get off it!',3.4,'hot');else if(k==='hurt'){if(dirs.length<5){const e=document.createElement('i');$('dirs').append(e);dirs.push({e,x:v.x,z:v.z,t:.9})}if(S.p.hp<30&&!S.lowT){S.lowT=1;SOUND.say('v_low');setTimeout(()=>{S.lowT=0},9000)}}else if(k==='boost')S.boosted=1;else if(k==='rescue')msg(v?`Caught you. ${v} rescue${v>1?'s':''} left`:'Caught you. That was the last rescue',2.6);else if(k==='dropped')msg('Combo lost',1.1);else if(k==='over')over(v)}
   if(S.slowing)S.slowed=1}
 /* ---------- controls ---------- */
 const keys={};let drag=false,locked=false,px=0,py=0,held=false;const view=$('view');

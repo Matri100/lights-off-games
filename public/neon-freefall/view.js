@@ -78,13 +78,13 @@ function particles(){const g=new THREE.BufferGeometry();for(const [k,n] of[['pos
 // kind 0: glowing. a = opacity for smoke
 function puff(x,y,z,vx,vy,vz,l,s0,s1,r,g,b,a=0,grav=0,drag=0){const q=pd[pi=(pi+1)%PN];Object.assign(q,{x,y,z,vx,vy,vz,l,m:l,s0,s1,r,g,b,a,grav,drag})}
 const rnd=(k=1)=>(Math.random()-.5)*2*k;
-function sparks(x,y,z,n,c=[2.6,1.1,.3],v=9,s=.16){for(let i=0;i<n;i++)puff(x,y,z,rnd(v),rnd(v)+v*.25,rnd(v)+4,.2+Math.random()*.4,s,.02,...c,0,16)}
+function sparks(x,y,z,n,c=[2.6,1.1,.3],v=9,s=.16){s*=.5;for(let i=0;i<n;i++)puff(x,y,z,rnd(v),rnd(v)+v*.25,rnd(v)+4,.2+Math.random()*.4,s,.02,...c,0,16)}
 function ring(x,y,z,c,s,l){const r=rings.find(r=>r.life<=0)||rings[0];r.visible=true;r.life=r.max=l;r.big=s;r.position.set(x,y,z);r.material.color.setRGB(...c)}
 function explode(x,y,z,k=1){for(let i=0;i<34*k;i++){const a=rnd(1),b=Math.random()*6.3,q=Math.sqrt(1-a*a),v=(6+Math.random()*16)*Math.sqrt(k),h=Math.random();puff(x,y,z,Math.cos(b)*q*v,a*v,Math.sin(b)*q*v,.45+Math.random()*.6,1.4*Math.sqrt(k),(3.4+Math.random()*2.6)*Math.sqrt(k),1.5+h*1.3,.32+h*.42,.05+h*.05,.5,-2,2.2)}
   for(let i=0;i<22*k;i++)puff(x+rnd(2*k),y+rnd(1.5*k),z+rnd(2*k),rnd(7*k),rnd(5)+4,rnd(7*k)+6,1.2+Math.random()*1.6,2*k,(6+Math.random()*4)*Math.sqrt(k),.075,.05,.10,.62,-1.4,1.1);puff(x,y,z,0,0,0,.12,5*k,2,2.2,1.2,.5);sparks(x,y,z,40*k,[3,1.2,.25],24,.2);ring(x,y,z,[1.5,.55,.3],15*k,.5);const l=booms.reduce((a,b)=>a.life<b.life?a:b);l.position.set(x,y,z);l.life=1;l.k=3.2*Math.min(1.6,k)}
 /* ---------- things that come and go ---------- */
 function clone(k){const o=glb[k]?glb[k].clone():new THREE.Group();return o}
-function makePlane(v){const g=new THREE.Group();g.add(clone(v.kind));scene.add(g);g.trail=[];for(const [x,y,z,r] of SH[v.kind].eng){const m=new THREE.Mesh(new THREE.ConeGeometry(r,r*9,18,1,true).rotateX(Math.PI/2).translate(0,0,r*4.5),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{c:{value:new THREE.Color(...(v.kind==='fighter'?[1.7,.12,1.15]:v.kind==='airship'?[2.2,.18,.10]:[.10,.62,1.7]))},t:U.t,f:{value:1}},vertexShader:'varying float a;void main(){a=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float a;uniform vec3 c;uniform float t,f;void main(){float k=pow(1.-a,2.4)*(.8+.2*sin(t*60.+a*30.));gl_FragColor=vec4(c*k*f,1.);}'}));m.position.set(x,y,z);g.add(m);g.trail.push(m)}
+function makePlane(v){const g=new THREE.Group();g.add(clone(v.kind));scene.add(g);g.trail=[];for(const [x,y,z,r] of SH[v.kind].eng){const m=new THREE.Mesh(new THREE.ConeGeometry(r,r*9,18,1,true).rotateX(Math.PI/2).translate(0,0,r*4.5),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{c:{value:new THREE.Color(...(v.kind==='fighter'?[1.7,.12,1.15]:v.kind==='airship'?[2.2,.18,.10]:[.10,.62,1.7]))},t:U.t,f:{value:1}},vertexShader:'varying float a,e;void main(){a=uv.y;vec3 n=normalize(normalMatrix*normal),q=normalize((modelViewMatrix*vec4(position,1.)).xyz);e=abs(dot(n,q));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float a,e;uniform vec3 c;uniform float t,f;void main(){float k=pow(1.-a,2.4)*smoothstep(0.,.8,e)*1.25*(.8+.2*sin(t*60.+a*30.));gl_FragColor=vec4(c*k*f,1.);}'}));m.position.set(x,y,z);g.add(m);g.trail.push(m)}
   if(v.turret){const t=new THREE.Group(),dk=new THREE.MeshStandardMaterial({color:0x2a3038,metalness:.8,roughness:.4}),nm=new THREE.MeshBasicMaterial({color:new THREE.Color(3,2.1,.3)});const b=(q,m,x,y,z)=>{const o=new THREE.Mesh(q,m);o.position.set(x,y,z);o.castShadow=true;t.add(o);return o};b(new THREE.CylinderGeometry(1,1.25,.7,20),dk,0,.35,0);b(new THREE.TorusGeometry(1.08,.05,8,30).rotateX(Math.PI/2),nm,0,.72,0);const h=g.gunHead=new THREE.Group();h.position.y=1.15;t.add(h);for(const s of[-1,1]){const o=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,2.3,10).rotateX(Math.PI/2),dk);o.position.set(s*.42,.1,-1);h.add(o);const e=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.12,10).rotateX(Math.PI/2),nm);e.position.set(s*.42,.1,-2.1);h.add(e)}const bx=new THREE.Mesh(new THREE.BoxGeometry(1.2,.36,.7),dk);h.add(bx);g.turret=t;g.add(t)}
   return g}
 let droneG;
@@ -96,7 +96,7 @@ function makeFoe(e){
   return g}
 function event(S,k,v){
   const p=S.p;
-  if(k==='shot'){kick=Math.min(1.6,kick+(v.big?1.2:.55));fireK=1;muz.intensity=v.big?6:3.4;muz.color.set(v.big?0xffc060:0x7ff4ff);const m=trc.find(m=>m.life<=0)||trc[0];muzzle(A);B.set(v.x,v.y,v.z);const d=A.distanceTo(B);m.visible=true;m.life=m.max=v.big?.16:.085;m.position.lerpVectors(A,B,.5);m.lookAt(B);m.scale.set(v.big?.13:.045,v.big?.13:.045,d);m.material.color.setRGB(...(v.big?[3,1.5,.25]:[.18,1.35,2.1]));puff(A.x,A.y,A.z,0,0,0,.045,v.big?1.5:.26,.08,...(v.big?[3,1.5,.3]:[.4,1.7,2.4]))}
+  if(k==='shot'){kick=Math.min(1.6,kick+(v.big?1.2:.55));fireK=1;muz.intensity=v.big?5:1.7;muz.color.set(v.big?0xffc060:0x7ff4ff);const m=trc.find(m=>m.life<=0)||trc[0];muzzle(A);B.set(v.x,v.y,v.z);const d=A.distanceTo(B);m.visible=true;m.life=m.max=v.big?.16:.085;const ds=Math.min(d*.5,1.6);A2.copy(A).lerp(B,ds/d);m.position.lerpVectors(A2,B,.5);m.lookAt(B);m.scale.set(v.big?.1:.022,v.big?.1:.022,d-ds);m.material.color.setRGB(...(v.big?[3,1.5,.25]:[.18,1.35,2.1]));puff(A.x,A.y,A.z,0,0,0,.045,v.big?1.5:.26,.08,...(v.big?[3,1.5,.3]:[.4,1.7,2.4]))}
   else if(k==='spark')sparks(v.x,v.y,v.z,v.k?5:9,v.k?[2.4,.4,.2]:[.4,1.5,2.3],7,.13);
   else if(k==='hit')sparks(v.x,v.y,v.z,v.head?16:8,v.head?[2.8,1.9,.3]:[2.5,.2,.35],8,.15);
   else if(k==='blast'){explode(v.x,v.y,v.z,.45);shake=Math.max(shake,.3)}
@@ -108,7 +108,7 @@ function event(S,k,v){
   else if(k==='land'){dipY=Math.min(.5,v.hard*.02);if(v.hard>14){shake=Math.max(shake,.22);for(let i=0;i<14;i++)puff(p.x,p.y+.1,p.z,rnd(7),.6,rnd(7),.5,.5,1.6,.10,.10,.16,.3,0,2)}}
   else if(k==='reload')rig.rel=1;
 }
-function muzzle(o){const m=SH.gun?SH.gun.muzzle:[0,0,-.5];rig.updateMatrixWorld(true);return o.set(...m).applyMatrix4(rig.matrixWorld)}
+const A2=new THREE.Vector3();function muzzle(o){const m=SH.gun?SH.gun.muzzle:[0,0,-.5];rig.updateMatrixWorld(true);return o.set(...m).applyMatrix4(rig.matrixWorld)}
 const ropeEnd=V3();
 function reset(){for(const g of planes.values())scene.remove(g);planes.clear();for(const g of foes.values())scene.remove(g);foes.clear();for(const d of dead)scene.remove(d.g);dead=[];for(const q of pd)q.l=0;hurtK=shake=kick=0;eyeY=null;ropeEnd.set(0,0,0)}
 /* ---------- one picture ---------- */

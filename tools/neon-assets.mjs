@@ -8,7 +8,7 @@ const MODELS = {
   bomber: { src: '184811_8dfeb919-80ab-4998-8a56-b2febb2f287f', tex: 1536, turn: 0, size: 44, c: .4, eng: [[.211, -.01, .13, .02], [-.211, -.01, .13, .02]] },
   airship: { src: '184812_dc23d4ca-e441-4c3d-a009-fd3110f686de', tex: 2048, turn: Math.PI / 2, size: 112, c: .8, eng: [[0, 0, .45, .035]] },
   soldier: { src: '184813_ede1fed1-506f-425e-b54b-a2371d7407e1', tex: 1024, turn: -2.42, size: 1.86 },
-  gun: { src: '184814_cc334e30-a2c0-414f-8fb4-21cc4c8f8c7b', tex: 1024, turn: 3.405 - Math.PI, size: .4 }
+  gun: { src: '184814_cc334e30-a2c0-414f-8fb4-21cc4c8f8c7b', tex: 1024, turn: 3.405, size: .4, back: .405 }
 };
 const PICS = { sky: ['184751_f9addf08-fb2d-4fda-bf02-b8b87d3bb153', 3072], facade: ['184753_05f325f5-2b43-4408-aa0d-21e08bd5d427', 1024], ads: ['184755_f22799da-0add-466a-961b-2372bfe2b234', 1024] };
 const get = async u => { for (let i = 0; ; i++) { try { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ' ' + u); return new Uint8Array(await r.arrayBuffer()); } catch (e) { if (i >= 3) throw e; await new Promise(r => setTimeout(r, 1500 * (i + 1))); } } };
@@ -36,9 +36,11 @@ function measure(k, m, root) {
   if (k === 'cargo') o.start = best(p => Math.abs(p[0]) + Math.abs(p[1] - len * .3)); if (k === 'bomber') o.turret = best(p => Math.abs(p[0]) * 1.5 + Math.abs(p[1] - 2)); if (k === 'airship') { const got = []; for (const f of [-.3, -.1, .1, .3]) { const s = spots.filter(p => !got.includes(p)).sort((a, b) => Math.abs(a[0]) + Math.abs(a[1] - f * len) - Math.abs(b[0]) - Math.abs(b[1] - f * len))[0]; got.push(s); } o.cores = got; o.spots = spots.filter(p => !got.includes(p)); }
   return o;
 }
+// press everything behind `back` flat: the gun has a plug on its rear that looks like a second barrel
+function flatten(m, root) { const s = Math.sin(m.turn), c = Math.cos(m.turn), v = [0, 0, 0]; let n = 0; for (const me of root.listMeshes()) for (const p of me.listPrimitives()) { const a = p.getAttribute('POSITION'); for (let i = 0; i < a.getCount(); i++) { a.getElement(i, v); const x = v[0] * c + v[2] * s, z = -v[0] * s + v[2] * c; if (z > m.back) { n++; a.setElement(i, [x * c - m.back * s, v[1], x * s + m.back * c]); } } } console.log('flattened', n); }
 async function main() {
   fs.mkdirSync(OUT, { recursive: true }); const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), shapes = {};
-  for (const [k, m] of Object.entries(MODELS)) { const d = await io.readBinary(await get(CDN + m.src + '.glb')); shapes[k] = measure(k, m, d.getRoot());
+  for (const [k, m] of Object.entries(MODELS)) { const d = await io.readBinary(await get(CDN + m.src + '.glb')); if (m.back) flatten(m, d.getRoot()); shapes[k] = measure(k, m, d.getRoot());
     await d.transform(dedup(), prune(), weld(), quantize({ quantizePosition: 14, quantizeNormal: 9, quantizeTexcoord: 12 }), textureCompress({ encoder: sharp, targetFormat: 'webp', slots: /baseColor/, resize: [m.tex, m.tex], quality: 84 }), textureCompress({ encoder: sharp, targetFormat: 'webp', slots: /normal|metallic/i, resize: [m.tex / 2, m.tex / 2], quality: 82 }));
     const b = await io.writeBinary(d); fs.writeFileSync(OUT + k + '.glb', b); console.log(k, b.length, shapes[k].spots ? `${shapes[k].spots.length} spots, ${shapes[k].grabs.length} grabs` : ''); }
   fs.writeFileSync(OUT + 'shapes.json', JSON.stringify(shapes));

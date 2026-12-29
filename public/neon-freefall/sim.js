@@ -4,15 +4,15 @@ const SIM=(()=>{
 const T={g:21,run:11,accel:75,air:22,airMax:19,jump:9.6,boost:10.5,push:8,coyote:.16,buffer:.14,
   hook:{range:64,cone:.3,pull:78,max:36,cd:1.3,time:2.4},focus:{drain:1/3.6,fill:1/10,kill:.14,scale:.34},
   gun:{rate:.092,dmg:14,mag:36,reload:1.05,spread:.006},cannon:{rate:.24,dmg:70,splash:4.5},
-  hp:100,regen:12,rest:3.6,combo:7,burn:9.5,eye:1.62,fall:46};
+  hp:100,regen:16,rest:3,combo:7,burn:9.5,eye:1.62,fall:46};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const HP={sol:42,jet:42,drone:24,core:300},PTS={sol:100,jet:150,drone:80,core:600};
 function make(SH,R=Math.random){
   const between=(a,b)=>a+(b-a)*R(),pick=a=>a[R()*a.length|0];
   const p={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,on:null,last:null,boost:1,air:0,buf:0,hp:T.hp,rest:9,focus:1,ammo:T.gun.mag,reload:0,fire:0,hook:null,hookCd:0,mount:null,step:0,dip:0,since:0};
-  const S={T,p,t:0,V:[],E:[],B:[],out:[],score:0,combo:0,comboT:0,maxCombo:0,kills:0,airKills:0,planes:0,cleared:0,wave:1,boss:null,nextBoss:5,slow:1,over:null,id:1,in:{f:0,r:0,shoot:false,aim:false},jetT:12,droneT:9};
+  const S={T,p,t:0,V:[],E:[],B:[],out:[],saves:2,score:0,combo:0,comboT:0,maxCombo:0,kills:0,airKills:0,planes:0,cleared:0,wave:1,boss:null,nextBoss:5,slow:1,over:null,id:1,in:{f:0,r:0,shoot:false,aim:false},jetT:12,droneT:9};
   const emit=(k,v)=>S.out.push([k,v]);
-  const lv=()=>1+S.cleared*.3+S.t/50;S.lv=lv;
+  const lv=()=>1+S.cleared*.24+S.t/75;S.lv=lv;
   /* ---------- planes ---------- */
   const sh=v=>SH[v.kind];
   const cell=(s,lx,lz)=>{const i=Math.floor((lx-s.x0)/s.c),j=Math.floor((lz-s.z0)/s.c);return i<0||j<0||i>=s.nx||j>=s.nz?-1:j*s.nx+i};
@@ -55,19 +55,19 @@ function make(SH,R=Math.random){
     if(others.length<4&&S.t>1.2){const c=S.V.filter(v=>v.state!=='gone').map(v=>v.kind),nf=c.filter(k=>k==='fighter').length;let k=nf<1&&R()<.5?'fighter':R()<.6?'cargo':'bomber';if(!S.boss&&S.cleared>=S.nextBoss){k='airship'}spawn(k)}
   }
   function ignite(v){if(v.state==='burn'||v.state==='fall')return;v.state='burn';v.burn=v.kind==='fighter'?4.5:v.kind==='airship'?13:T.burn;emit('burn',v);if(v.kind!=='fighter'){S.cleared++;add(v.kind==='airship'?4000:300,v.kind==='airship'?'Airship destroyed':'Plane cleared',v.x,v.y+6,v.z,true);
-    if(v.kind==='airship'){S.boss=null;S.wave++;S.nextBoss=S.cleared+6;p.hp=T.hp;for(const e of S.E)if(e.v===v&&e.hp>0){e.hp=0;v.crew=0}emit('bossdown',v)}}}
+    if(v.kind==='airship'){S.boss=null;S.wave++;S.saves++;S.nextBoss=S.cleared+6;p.hp=T.hp;for(const e of S.E)if(e.v===v&&e.hp>0){e.hp=0;v.crew=0}emit('bossdown',v)}}}
   function boom(v){v.state='fall';v.vx=between(-7,7);v.vy=2;emit('boom',v);if(p.on===v||p.mount&&p.last===v){p.mount=null;p.on=null;p.vy=13;p.vz+=9;hurt(30,v.x,v.z,'blast')}for(const e of S.E)if(e.v===v&&e.hp>0)e.hp=0}
   /* ---------- score ---------- */
   function add(n,label,x,y,z,flat){const m=1+Math.min(16,Math.max(0,S.combo-1))*.25,air=!flat&&!p.on&&!p.mount,q=Math.round(n*m*(air?2:1)/10)*10;S.score+=q;emit('points',{n:q,label:air?'Air '+label.toLowerCase():label,x,y,z,air});return q}
   function chain(){S.combo++;S.comboT=T.combo;S.maxCombo=Math.max(S.maxCombo,S.combo);if(S.combo%5===0)emit('combo',S.combo)}
   function damage(e,d,head,x,y,z){
     if(e.hp<=0)return;e.hp-=d;e.flash=1;emit('hit',{e,head,x,y,z});if(e.hp>0)return;
-    const air=!p.on&&!p.mount;S.kills++;if(air){S.airKills++;p.boost=1}chain();p.focus=Math.min(1,p.focus+T.focus.kill);p.hp=Math.min(T.hp,p.hp+4);
+    const air=!p.on&&!p.mount;S.kills++;if(air){S.airKills++;p.boost=1}chain();p.focus=Math.min(1,p.focus+T.focus.kill);p.hp=Math.min(T.hp,p.hp+7);
     add(PTS[e.k]*(head?1.5:1),head?'Headshot':{sol:'Kill',jet:'Jetpack down',drone:'Drone',core:'Core destroyed'}[e.k],e.x,e.y+1.5,e.z);emit('kill',{e,air,head});
     if(e.v&&e.k==='sol'){e.v.crew--;if(e.v.crew<=0&&e.v.kind!=='airship')ignite(e.v)}
     if(e.k==='core'&&!S.E.some(q=>q.k==='core'&&q.hp>0&&q.v===e.v))ignite(e.v);
   }
-  function hurt(d,x,z,why){if(S.over||S.god)return;p.hp-=d;p.rest=0;emit('hurt',{d,x,z,why});if(p.hp<=0){p.hp=0;end('shot')}}
+  function hurt(d,x,z,why){if(S.over||S.god||p.safe>0)return;p.hp-=d;p.rest=0;emit('hurt',{d,x,z,why});if(p.hp<=0){p.hp=0;end('shot')}}
   const end=k=>{if(!S.over){S.over=k;emit('over',k)}};
   /* ---------- enemies ---------- */
   function shootAt(e,speed,err,dmg){const y=e.y+(e.k==='core'?1.4:1.35),d=Math.hypot(p.x-e.x,p.y+1-y,p.z-e.z)||1,t=d/speed*.75,j=()=>(R()-.5)*err*d;let dx=p.x+p.vx*t+j()-e.x,dy=p.y+1+p.vy*t*.5+j()*.7-y,dz=p.z+p.vz*t+j()-e.z;const n=Math.hypot(dx,dy,dz)||1;dx/=n;dy/=n;dz/=n;S.B.push({x:e.x+dx*.9,y:y+dy*.9,z:e.z+dz*.9,vx:dx*speed,vy:dy*speed,vz:dz*speed,t:0,dmg,k:e.k});emit('bolt',e)}
@@ -112,7 +112,7 @@ function make(SH,R=Math.random){
   function steer(wx,wz,sp,a,dt){const dx=wx*sp-p.vx,dz=wz*sp-p.vz,d=Math.hypot(dx,dz),m=Math.min(d,a*dt);if(d>1e-6){p.vx+=dx/d*m;p.vz+=dz/d*m}}
   function you(dt){
     const I=S.in;let f=I.f,r=I.r;const n=Math.max(1,Math.hypot(f,r));f/=n;r/=n;const s=Math.sin(p.yaw),c=Math.cos(p.yaw),wx=-s*f+c*r,wz=-c*f-s*r;
-    p.buf-=dt;p.hookCd=Math.max(0,p.hookCd-dt);p.dip*=Math.exp(-9*dt);p.since+=dt;p.rest+=dt;if(p.rest>T.rest&&p.hp<T.hp)p.hp=Math.min(T.hp,p.hp+T.regen*dt);
+    p.safe=Math.max(0,(p.safe||0)-dt);p.buf-=dt;p.hookCd=Math.max(0,p.hookCd-dt);p.dip*=Math.exp(-9*dt);p.since+=dt;p.rest+=dt;if(p.rest>T.rest&&p.hp<T.hp)p.hp=Math.min(T.hp,p.hp+T.regen*dt);
     if(p.mount){const v=p.last;p.x=v.x+p.mount.lx;p.z=v.z+p.mount.lz;const h=top(v,p.x,p.z);p.y=(h===null?v.y:h)+.9;p.vx=p.vz=p.vy=0;if(p.buf>0||p.mount.ammo<=0||v.state==='fall'){p.mount=null;p.on=v;p.y=h===null?p.y:h;if(p.buf>0)leap();emit('dismount')}return}
     if(p.on){
       const v=p.on;p.x+=v.dx;p.z+=v.dz;p.air=0;steer(wx,wz,T.run*(I.aim?.6:1),T.accel,dt);
@@ -131,8 +131,11 @@ function make(SH,R=Math.random){
       if(p.y<q-.15&&p.y+1.75>b){ // the side or the belly of it
         if(q-p.y<1.9&&p.vy<4&&(p.vx*p.vx+p.vz*p.vz>4)){p.y=q;p.vy=Math.min(p.vy,0);land(v,q);emit('mantle');return}
         const w=top(v,ox,oz);if(w===null||oy>w||oy+1.75<bot(v,ox,oz)){p.x=ox+v.dx;p.z=oz+v.dz;p.vx*=-.15;p.vz*=-.15;if(p.y+1.75>b&&oy+1.75<=b+.3){p.vy=Math.min(p.vy,-1);p.y=oy}}else{p.y=b-1.8;p.vy=Math.min(p.vy,-1)}}}
-    let low=1e9;for(const v of S.V)if(v.state!=='fall'&&v.state!=='gone')low=Math.min(low,v.y);if(p.y<low-T.fall||p.y<-120)end('fell');
+    let low=1e9;for(const v of S.V)if(v.state!=='fall'&&v.state!=='gone')low=Math.min(low,v.y);if(p.y<low-T.fall||p.y<-120)rescue();
   }
+  function rescue(){ // the first falls cost you your combo, not the run
+    const l=S.V.filter(v=>v.state==='hold'&&v.kind!=='fighter').sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)),v=l[0];if(S.saves<1||!v)return end('fell');
+    S.saves--;const [lx,lz]=sh(v).spots.slice().sort((a,b)=>Math.hypot(...a)-Math.hypot(...b))[0];p.x=v.x+lx;p.z=v.z+lz;p.y=top(v,p.x,p.z)+7;p.vx=p.vy=p.vz=0;p.hook=null;p.hookCd=0;p.boost=1;p.last=v;p.since=0;p.safe=2.5;v.seen=true;S.combo=0;S.comboT=0;emit('rescue',S.saves)}
   function ray(ox,oy,oz,dx,dy,dz,wide){ // first thing in the way: an enemy, or a plane
     let best=null,bd=170;const ball=(e,x,y,z,r,head)=>{const ax=x-ox,ay=y-oy,az=z-oz,t=ax*dx+ay*dy+az*dz;if(t<.5||t>bd)return;const q=ax*ax+ay*ay+az*az-t*t,R2=r+t*wide;if(q<R2*R2){best={e,head,t};bd=t}};
     for(const e of S.E){if(e.hp<=0)continue;if(e.k==='drone')ball(e,e.x,e.y,e.z,.85);else if(e.k==='core')ball(e,e.x,e.y+1.4,e.z,1.75);else{ball(e,e.x,e.y+.55,e.z,.48);ball(e,e.x,e.y+1.1,e.z,.5);ball(e,e.x,e.y+1.68,e.z,.27,true)}}
