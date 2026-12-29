@@ -1,0 +1,7 @@
+.data/
+node_modules/
+public/neon-freefall/*.glb
+public/neon-freefall/shapes.json
+public/neon-freefall/sky.jpg
+public/neon-freefall/facade.jpg
+public/neon-freefall/ads.jpg
