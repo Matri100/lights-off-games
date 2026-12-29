@@ -541,16 +541,26 @@ $('mute').addEventListener('click',()=>{muted=!muted;if(ac)out.gain.setTargetAtT
 $('keys').innerHTML=(touch?[['Left thumb','move'],['Right thumb','look'],['Jump','jump, grab an edge, climb out']]:[['W A S D','move'],['Mouse','look (arrows left and right also turn)'],['Space','jump, grab an edge, climb out'],['Esc','pause'],['M','sound']]).map(k=>`<dt>${k[0]}</dt><dd>${k[1]}</dd>`).join('');
 
 /* ---------- loop ---------- */
+let slow=0,frames=0;
+// drop detail in steps on slow machines, on the start screen too, and leave time for clicks
+let tier=0,seen=0;
+function pace(raw){
+  if(document.hidden||++seen<4||raw>5){slow=frames=0;return}
+  slow+=raw;frames++;if(slow<1.5||frames<4)return;
+  const avg=slow/frames;slow=frames=0;
+  if(tier===0&&avg>.036||tier===1&&avg>.06){tier++;R3.setPixelRatio(tier===1?.8:.45);size()}
+}
+const next=()=>tier>1&&mode!=='play'&&mode!=='eat'?setTimeout(()=>requestAnimationFrame(frame),300):requestAnimationFrame(frame);
 const DT=1/120;let prev=0,acc=0;
 function frame(now){
-  const dt=Math.min(.05,(now-prev)/1000||0);prev=now;
+  const raw=(now-prev)/1000||0,dt=Math.min(.05,raw);prev=now;pace(raw);
   if(mode==='play'){
     const turn=(keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0);me.yaw+=turn*2.4*dt;
     acc+=dt;while(acc>=DT&&mode==='play'){step(DT);acc-=DT}
     if(mode==='play')hud();
   }else if(mode!=='pause')time+=dt;
   if(mode==='eat'){eatT+=dt;$('hud').hidden=true;if(eatT>2.1)dead()}
-  ambience();draw(dt);requestAnimationFrame(frame);
+  ambience();draw(dt);next();
 }
 function boot(d){
   if(d&&d.save)save=d.save;

@@ -509,16 +509,23 @@ $('mute').addEventListener('click',()=>{muted=!muted;if(ac){master.gain.setTarge
 $('keys').innerHTML=(touch?[['Left thumb','move'],['Right thumb','look'],['Use','doors, drawers, hiding places'],['Sneak','quiet, and hidden behind low furniture']]:[['W A S D','move'],['Mouse','look (left and right arrows also turn)'],['E or click','doors, drawers, hiding places'],['Shift','run, which is loud'],['C','sneak'],['F','flashlight'],['Esc','pause']]).map(k=>`<dt>${k[0]}</dt><dd>${k[1]}</dd>`).join('');
 
 /* ---------- loop ---------- */
+// drop detail in steps on slow machines, on the start screen too, and leave time for clicks
+let tier=0,seen=0;
+function pace(raw){
+  if(document.hidden||++seen<4||raw>5){slow=frames=0;return}
+  slow+=raw;frames++;if(slow<1.5||frames<4)return;
+  const avg=slow/frames;slow=frames=0;
+  if(tier===0&&avg>.036||tier===1&&avg>.06){tier++;low=true;R3.setPixelRatio(tier===1?.8:.45);size()}
+}
+const next=()=>tier>1&&mode!=='play'&&mode!=='eat'?setTimeout(()=>requestAnimationFrame(frame),300):requestAnimationFrame(frame);
 const DT=1/60;let prev=0,acc=0;
 function frame(now){
   const raw=(now-prev)/1000||0,dt=Math.min(.05,raw);prev=now;
   if(mode==='play'){
     turnView((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),0,2.2*dt);acc+=dt;while(acc>=DT&&mode==='play'){step(DT);acc-=DT}if(mode==='play')hud();
-    // drop detail on slow machines
-    if(raw<.5){slow+=raw;frames++}if(frames>=90){if(slow/frames>.034&&!low){low=true;R3.setPixelRatio(.8);size()}slow=frames=0}
   }else if(mode!=='pause')time+=dt;
   if(mode==='eat'){eatT+=dt;$('hud').hidden=true;if(eatT>2.6)dead()}
-  ambience(dt);draw(dt);requestAnimationFrame(frame);
+  pace(raw);ambience(dt);draw(dt);next();
 }
 function boot(){
   const fail=e=>{console.error(e);$('text').textContent='This game needs 3D graphics, and this browser could not start them. Try a current version of Chrome, Edge, Firefox or Safari.';$('play').textContent='Cannot start'};
