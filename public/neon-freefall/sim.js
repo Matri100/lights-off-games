@@ -81,15 +81,15 @@ function make(SH,R=Math.random){
         if(d<(e.k==='core'?95:78)&&v.state!=='in'){e.fire-=dt*cool*Math.min(1.7,.8+L*.07)*(v===p.last?1:e.k==='core'?.8:d<45?.42:.2);if(e.fire<=0){if(e.burst<=0)e.burst=e.k==='core'?4:Math.min(4,2+Math.floor(L/5));shootAt(e,e.k==='core'?33:37+Math.min(12,L),e.k==='core'?.13:Math.max(.05,.16-L*.008),e.k==='core'?10:8);e.burst--;e.fire=e.burst>0?.16:between(2,3.8)}}
       }else if(e.k==='jet'){
         e.a+=dt*e.spin;const r=e.r+Math.sin(e.age*.8)*4,gx=p.x+Math.sin(e.a)*r,gz=p.z+Math.cos(e.a)*r-4,gy=Math.max(p.y+1,-22)+3.5+Math.sin(e.age*1.3+e.a)*3.2,ax=(gx-e.x)*2.1-e.vx*1.7,ay=(gy-e.y)*2.4-e.vy*1.9,az=(gz-e.z)*2.1-e.vz*1.7;e.vx+=ax*dt;e.vy+=ay*dt;e.vz+=az*dt;const n=Math.hypot(e.vx,e.vy,e.vz);if(n>24){e.vx*=24/n;e.vy*=24/n;e.vz*=24/n}e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;e.face=Math.atan2(p.x-e.x,p.z-e.z);
-        if(d<60){e.fire-=dt*cool;if(e.fire<=0){shootAt(e,35+Math.min(10,L),.07,7);e.burst=e.burst>0?e.burst-1:2;e.fire=e.burst>0?.2:between(1.9,3.2)}}
+        if(d<60){e.fire-=dt*cool;if(e.fire<=0){shootAt(e,34+Math.min(10,L),.09,6);e.burst=e.burst>0?e.burst-1:2;e.fire=e.burst>0?.2:between(1.9,3.2)}}
       }else{ // drones come straight for you
-        const n=d||1,sp=Math.min(15.5,9+L*.35)*(e.age<1?.5:1),k=1-Math.exp(-2.6*dt);e.vx=lerp(e.vx,(p.x-e.x)/n*sp+Math.sin(e.age*3+e.id)*3,k);e.vy=lerp(e.vy,(p.y+1.2-e.y)/n*sp+Math.cos(e.age*2.4+e.id)*2,k);e.vz=lerp(e.vz,(p.z-e.z)/n*sp,k);e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;
-        if(d<1.9){e.hp=0;emit('pop',e);hurt(22,e.x,e.z,'drone')}
+        const n=d||1,sp=Math.min(14,8+L*.35)*(e.age<1?.5:1),k=1-Math.exp(-2.6*dt);e.vx=lerp(e.vx,(p.x-e.x)/n*sp+Math.sin(e.age*3+e.id)*3,k);e.vy=lerp(e.vy,(p.y+1.2-e.y)/n*sp+Math.cos(e.age*2.4+e.id)*2,k);e.vz=lerp(e.vz,(p.z-e.z)/n*sp,k);e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;
+        if(d<1.9){e.hp=0;emit('pop',e);hurt(13,e.x,e.z,'drone')}
       }}
     S.E=S.E.filter(e=>e.hp>0&&!(e.v&&(e.v.state==='gone'||e.v.state==='fall')));
     const free=S.E.filter(e=>e.k==='jet').length,dr=S.E.filter(e=>e.k==='drone').length;
     if((S.jetT-=dt)<0){S.jetT=between(9,14)/Math.min(2,.8+L*.08);if(free<Math.min(5,Math.floor(L/2)))for(let i=0;i<(L>6?2:1);i++){const a=R()*6.3;S.E.push({id:S.id++,k:'jet',x:p.x+Math.sin(a)*70,y:p.y+between(-8,26),z:p.z+Math.cos(a)*70,vx:0,vy:0,vz:0,a,spin:between(.25,.55)*(R()<.5?-1:1),r:between(13,21),hp:HP.jet,fire:between(2,3.5),burst:0,flash:0,face:0,age:0,walk:0});emit('jet')}}
-    const lazy=p.on&&p.since>16;if((S.droneT-=dt*(lazy?2.4:1))<0){S.droneT=between(8,13)/Math.min(2.2,.8+L*.08);if(dr<6&&L>1.35){const n=Math.min(5,1+Math.floor(L/3)+(lazy?1:0)),a=R()*6.3;for(let i=0;i<n;i++)S.E.push({id:S.id++,k:'drone',x:p.x+Math.sin(a+i*.18)*60,y:p.y+between(4,24),z:p.z+Math.cos(a+i*.18)*60,vx:0,vy:0,vz:0,hp:HP.drone,flash:0,face:0,age:0,fire:0,burst:0});emit('drones',n)}}
+    const lazy=p.on&&p.since>16;if((S.droneT-=dt*(lazy?2.4:1))<0){S.droneT=between(11,17)/Math.min(1.9,.8+L*.06);if(dr<4&&L>1.35){const n=Math.min(4,1+Math.floor(L/4)+(lazy?1:0)),a=R()*6.3;for(let i=0;i<n;i++)S.E.push({id:S.id++,k:'drone',x:p.x+Math.sin(a+i*.18)*60,y:p.y+between(4,24),z:p.z+Math.cos(a+i*.18)*60,vx:0,vy:0,vz:0,hp:HP.drone,flash:0,face:0,age:0,fire:0,burst:0});emit('drones',n)}}
     for(const b of S.B){b.t+=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;const dx=b.x-p.x,dz=b.z-p.z,dy=b.y-clamp(b.y,p.y+.35,p.y+1.65);if(dx*dx+dy*dy+dz*dz<.36){b.t=9;hurt(b.dmg,b.x-b.vx,b.z-b.vz,'bolt')}else if(b.t>.12&&(b.n=(b.n||0)+1)%3===0)for(const v of S.V)if(inside(v,b.x,b.y,b.z)){b.t=9;emit('spark',{x:b.x,y:b.y,z:b.z,k:1});break}}
     S.B=S.B.filter(b=>b.t<4.5);
   }
