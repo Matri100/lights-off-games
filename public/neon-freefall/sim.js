@@ -36,7 +36,7 @@ function make(SH,R=Math.random){
     if(!best)return null;
     const from=kind==='airship'?[0,-60,-260]:pick([[between(-40,40),-18,170],[between(60,110)*(best.bx<o.bx?-1:1),between(-6,22),60],[0,34,190]]),v=plane(kind,best.bx,best.by,best.bz,from);
     if(kind==='cargo')crew(v,Math.min(8,2+Math.round(lv()*.75+R())));if(kind==='bomber')crew(v,Math.min(6,1+Math.round(lv()*.6+R())));
-    if(kind==='airship'){S.boss=v;crew(v,Math.min(7,3+Math.floor(S.wave)));s.cores.forEach(([lx,lz],i)=>S.E.push({id:S.id++,k:'core',v,lx,lz,x:0,y:0,z:0,hp:HP.core*(.7+S.wave*.3),max:HP.core*(.7+S.wave*.3),fire:2+i*.8,burst:0,flash:0,age:0,up:1.5}));emit('boss',v)}
+    if(kind==='airship'){S.boss=v;crew(v,Math.min(7,3+Math.floor(S.wave)));s.cores.forEach(([lx,lz],i)=>S.E.push({id:S.id++,k:'core',v,lx,lz,x:0,y:0,z:0,hp:HP.core*(.7+S.wave*.3),max:HP.core*(.7+S.wave*.3),fire:2+i*.8,burst:0,flash:0,age:0,up:3.7}));emit('boss',v)}
     return v}
   function planes(dt){
     for(const v of S.V){
@@ -120,7 +120,7 @@ function make(SH,R=Math.random){
     if(p.mount){const v=p.last;p.x=v.x+p.mount.lx;p.z=v.z+p.mount.lz;const h=top(v,p.x,p.z);p.y=(h===null?v.y:h)+.9;p.vx=p.vz=p.vy=0;if(p.buf>0||p.mount.ammo<=0||v.state==='fall'){p.mount=null;p.on=v;p.y=h===null?p.y:h;if(p.buf>0)leap();emit('dismount')}return}
     if(p.on){
       const v=p.on;p.x+=v.dx;p.z+=v.dz;p.air=0;steer(wx,wz,T.run*(I.aim?.6:1),T.accel,dt);
-      const go=(nx,nz)=>{const h=top(v,nx,nz);if(h===null){p.x=nx;p.z=nz;p.y+=v.dy;p.on=null;p.vx+=v.vx;p.vz+=v.vz;p.vy=0;return true}if(h>p.y+1.0)return false;p.x=nx;p.z=nz;if(h<p.y-1.3){p.on=null;p.vy=0;return true}p.y=h;return true};
+      const go=(nx,nz)=>{const h=top(v,nx,nz);if(h===null){p.x=nx;p.z=nz;p.y+=v.dy;p.on=null;p.vx+=v.vx;p.vz+=v.vz;p.vy=0;return true}if(h>p.y+(v.kind==='airship'?1.8:1.0))return false;p.x=nx;p.z=nz;if(h<p.y-1.3){p.on=null;p.vy=0;return true}p.y=h;return true};
       const nx=p.x+p.vx*dt,nz=p.z+p.vz*dt;if(!go(nx,nz)&&p.on&&!go(nx,p.z)&&!go(p.x,nz)){p.vx*=.5;p.vz*=.5;const h=top(v,p.x,p.z);if(h!==null)p.y=h}
       p.step+=Math.hypot(p.vx,p.vz)*dt;if(p.step>2.9&&p.on){p.step=0;emit('step')}
       if(p.buf>0)leap();return}
