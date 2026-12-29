@@ -1,5 +1,8 @@
 // To add a game: put its folder next to deep-end and under-the-bed, its picture in /art, and a block here.
 const GAMES = [
+  { slug: 'zielona-linia', title: 'Zielona Linia', font: 'Archivo Narrow', color: '#a4cf4e',
+    pitch: 'Warsaw, after the last train. The matcha monster never runs. It is just always walking behind you.',
+    facts: ['Metro maze, new every time', 'Polish voices, English subtitles', 'Loud jump scares'] },
   { slug: 'under-the-bed', title: 'Under the Bed', font: 'Gochi Hand', color: '#f0c987',
     pitch: 'Your little brother wants you to check for monsters. You always check, and there is never anything there.',
     facts: ['Stealth and escape', 'Headphones make it worse', 'Loud jump scares'] },

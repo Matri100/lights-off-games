@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zielona Linia</title>
+<meta name="description" content="Lost in the Warsaw metro at night, with something always walking behind you. A first-person horror maze in your browser.">
+<meta property="og:title" content="Zielona Linia">
+<meta property="og:description" content="Lost in the Warsaw metro at night, with something always walking behind you. A first-person horror maze in your browser.">
+<meta property="og:image" content="__ORIGIN__/art/zielona-linia.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="A first-person 3D horror maze game set at night in a Warsaw metro station. The player restores power at three fuse boxes and finds the way out through a new random maze of passages and tunnels, while a tall monster made of matcha always walks a little way behind. Polish announcements with English subtitles. Also called Green Line, a labyrinth game or a slow chase game.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@700&family=Archivo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#090c09;--ink:#f0f2ea;--dim:#b2bba9;--go:#a4cf4e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Archivo,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+h1{font:700 clamp(46px,9.5vw,88px)/.95 "Archivo Narrow","Arial Narrow",sans-serif;margin:0 0 14px}
+p{margin:0 0 18px;max-width:46ch}
+button{font:700 18px/1 Archivo,system-ui,sans-serif;min-height:50px;padding:0 24px;border:0;border-radius:4px;background:var(--go);color:#10180a;cursor:pointer}
+button:hover{background:#bfe56f}button:focus-visible{outline:3px solid #fff;outline-offset:3px}button:disabled{opacity:.6;cursor:default}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>.home{color:inherit;display:inline-flex;align-items:center;min-height:50px;padding:0 6px;font-weight:700}</style>
+</head>
+<body>
+<style>
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.menu{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;padding:clamp(20px,6vw,72px);background:linear-gradient(to top,#090c09f5 0,#090c09b8 48%,#090c0910 88%);overflow:auto}
+.menu>:first-child{margin-top:auto}
+#warn{color:var(--dim);font-size:15px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 18px;margin:0 0 22px;color:var(--dim)}
+dt{color:var(--ink);font-weight:700}dd{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#black,#fear{position:fixed;inset:0;pointer-events:none;opacity:0}
+#black{background:#000;z-index:4}#fear{z-index:2;background:radial-gradient(ellipse at center,#0000 42%,#24400ad0 100%)}
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;text-shadow:0 1px 5px #000}
+#goal{position:absolute;left:20px;top:14px;margin:0;font:700 25px/1.25 "Archivo Narrow","Arial Narrow",sans-serif}
+#lamps{position:absolute;left:20px;top:52px;display:flex;gap:7px}#lamps i{width:26px;height:9px;border-radius:2px;background:#ffffff30}#lamps i.on{background:var(--go)}
+#say{position:absolute;left:16px;right:16px;bottom:12%;margin:auto;max-width:36em;text-align:center;font-size:21px;line-height:1.35}
+#say small{display:block;color:var(--dim);font-size:17px;font-style:italic}
+#use{position:absolute;left:16px;right:16px;top:58%;text-align:center;font-weight:700}
+#bar{position:absolute;left:50%;top:64%;width:160px;margin-left:-80px;height:6px;background:#0009}#bar i{display:block;height:100%;background:var(--go);width:0}
+#wind{position:absolute;left:20px;bottom:20px;width:130px;height:5px;background:#0008}#wind i{display:block;height:100%;background:var(--dim)}
+#dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#f0f2eaa0}
+#mute{position:fixed;right:14px;top:12px;z-index:7;min-height:44px;font-size:15px;padding:0 14px;background:#1b2415d0;color:var(--ink)}
+#touch{position:fixed;inset:0;z-index:5;pointer-events:none}
+#stick{position:absolute;left:22px;bottom:44px;width:124px;height:124px;border:2px solid #f0f2ea60;border-radius:50%}
+#nub{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:#f0f2ea80}
+#touch button{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;padding:0;width:76px;height:76px;font-size:15px;background:#f0f2eac0}
+#touch button.on{background:var(--go)}
+#tUse{right:22px;bottom:132px}#tRun{right:22px;bottom:44px}#tBack{right:108px;bottom:44px}
+</style>
+<canvas id="view" aria-label="First-person view of a metro station at night"></canvas>
+<div id="fear"></div><div id="black"></div>
+<div id="hud" hidden><p id="goal"></p><div id="lamps" hidden><i></i><i></i><i></i></div><div id="dot"></div><div id="use"></div><div id="bar" hidden><i></i></div><div id="say" role="status"></div><div id="wind"><i></i></div></div>
+<div id="touch" hidden><div id="stick"><div id="nub"></div></div><button id="tUse">Use</button><button id="tRun">Run</button><button id="tBack">Behind</button></div>
+<button id="mute" aria-pressed="false">Sound on</button>
+<main class="menu" id="menu">
+  <h1 id="head">Zielona Linia</h1>
+  <p id="text">Warsaw, after the last train. The exits are shut, the tunnels go on forever, and something is walking behind you. It never runs. It never stops.</p>
+  <p id="warn">Best with headphones. Contains sudden, very loud scares.</p>
+  <dl id="keys"></dl>
+  <div class="row"><button id="play" disabled>Loading…</button><a class="home" href="/">All games</a></div>
+</main>
+<script src="/lib/three.min.js"></script>
+<script src="maze.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
