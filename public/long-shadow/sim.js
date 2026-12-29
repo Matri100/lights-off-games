@@ -14,11 +14,11 @@ const GLSL=`float H(vec2 v){float x=v.x,z=v.y;float sw=20.*sin(x*.0031+1.1)*sin(
 const grad=(x,z)=>[(H(x+.4,z)-H(x-.4,z))/.8,(H(x,z+.4)-H(x,z-.4))/.8];
 /* giants are built from blocks: [x, y, z, half width, half height, half length, material, taper]. y 0 is the underside of the hull */
 const KINDS={
-  barge:{clear:21,speed:6.6,legs:3,w:13,stride:24,blocks:[[0,3,0,11,3,30,1,0],[0,7,0,13,1.6,32,0,.05],[0,.2,0,7,1.2,22,1,0],[0,9.4,-24,8,1.2,6,0,.12],[0,13.6,-24.5,6,3.2,4.6,0,.2],[0,17.6,-24.5,4.4,.9,3.6,1,.1],[-10.6,9.6,8,1.2,1.2,7,0,.2],[10.6,9.6,8,1.2,1.2,7,0,.2],[-10.6,9.6,-10,1.2,1.2,5,0,.2],[10.6,9.6,-10,1.2,1.2,5,0,.2],[0,9.2,27,7,.7,2.6,1,.1]],
+  barge:{clear:21,speed:6.6,legs:3,w:13,stride:24,blocks:[[0,3,0,11,3,30,1,0],[0,7,0,13,1.6,32,0,.05],[0,.2,0,7,1.2,22,1,0],[0,9.4,-24,8,1.2,6,0,.12],[0,13.6,-24.5,6,3.2,4.6,0,.2],[0,17.6,-24.5,4.4,.9,3.6,1,.1],[-10.6,9,8,1.2,.7,7,0,.15],[10.6,9,8,1.2,.7,7,0,.15],[-10.6,9,-10,1.2,.7,5,0,.15],[10.6,9,-10,1.2,.7,5,0,.15],[0,9.2,27,7,.7,2.6,1,.1]],
     cells:[[0,8.6,14,0],[0,-1,4,1],[0,8.6,-8,0],[6.5,8.6,24,0],[-6,8.6,-14,0]],guns:[[-7,8.6,20],[7,8.6,2],[0,-1,-15,1],[-7,8.6,-4]]},
   spire:{clear:30,speed:5.6,legs:2,w:15,stride:26,blocks:[[0,3,0,13,3,15,1,0],[0,7.2,0,15.5,1.8,17,0,.06],[0,.2,0,8,1.4,9,1,0],[0,11.5,-3,10.5,2.5,10.5,0,.14],[0,16,-3,7.6,2,7.6,1,.1],[0,21,-3,5.8,3.2,5.8,0,.2],[0,26.5,-3,3.6,2.4,3.6,0,.25],[-12.5,10.2,11,1.4,1.6,4,0,.2],[12.5,10.2,11,1.4,1.6,4,0,.2]],
     cells:[[0,9,12.4,0],[0,-1.2,0,1],[8.6,14,-3,0],[-8.6,14,-3,0],[0,28.9,-3,0]],guns:[[8,9,13],[-8,9,13],[0,-1.2,6.5,1],[0,18,3]]},
-  train:{clear:24,speed:7.6,legs:4,w:11,stride:26,blocks:[[0,3,-28,10,3,20,1,0],[0,3,20,10,3,24,1,0],[0,6.8,-28,11.6,1.6,21.5,0,.05],[0,6.8,20,11.6,1.6,25.5,0,.05],[0,4,-6,5,1.6,4,1,0],[0,10.6,-40,7.4,2.4,6,0,.14],[0,14.4,-40,5,1.6,4.2,0,.2],[0,10,36,7,1.8,6,0,.15],[-9.4,9.2,14,1.1,1,8,0,.2],[9.4,9.2,14,1.1,1,8,0,.2],[0,.1,20,6,1.1,16,1,0]],
+  train:{clear:24,speed:7.6,legs:4,w:11,stride:26,blocks:[[0,3,-28,10,3,20,1,0],[0,3,20,10,3,24,1,0],[0,6.8,-28,11.6,1.6,21.5,0,.05],[0,6.8,20,11.6,1.6,25.5,0,.05],[0,4,-6,5,1.6,4,1,0],[0,10.6,-40,7.4,2.4,6,0,.14],[0,14.4,-40,5,1.6,4.2,0,.2],[0,10,36,7,1.8,6,0,.15],[-9.4,8.8,14,1.1,.7,8,0,.15],[9.4,8.8,14,1.1,.7,8,0,.15],[0,.1,20,6,1.1,16,1,0]],
     cells:[[0,8.4,-24,0],[0,8.4,22,0],[0,-1,20,1],[0,-.2,-28,1],[5,8.4,6,0],[-5,8.4,-14,0]],guns:[[-6,8.4,28],[6,8.4,14],[0,8.4,-31],[0,-1,10,1]]}
 };
 for(const k in KINDS){const K=KINDS[k];K.box=K.blocks.reduce((b,[x,y,z,w,h,d])=>[Math.min(b[0],x-w),Math.min(b[1],y-h),Math.min(b[2],z-d),Math.max(b[3],x+w),Math.max(b[4],y+h),Math.max(b[5],z+d)],[1e9,1e9,1e9,-1e9,-1e9,-1e9]);
@@ -89,7 +89,7 @@ function make(R=Math.random){
   function shoot(e,sp,err,dmg){const d=hyp(p.x-e.x,p.y+1-e.y,p.z-e.z)||1,t=d/sp*.8,j=()=>(R()-.5)*err*d;let dx=p.x+p.vx*t+j()-e.x,dy=p.y+1+p.vy*t*.4+j()*.6-e.y,dz=p.z+p.vz*t+j()-e.z;const n=hyp(dx,dy,dz)||1;S.B.push({x:e.x,y:e.y,z:e.z,vx:dx/n*sp,vy:dy/n*sp,vz:dz/n*sp,t:0,dmg});emit('bolt',e)}
   function foes(dt){
     const L=lv(),dark=S.night>0||S.storm>.5;
-    for(const e of S.E){if(e.hp<=0||e.k==='cell')continue;e.age+=dt;const dx=p.x-e.x,dy=p.y+1-e.y,dz=p.z-e.z,d=hyp(dx,dy,dz)||1;
+    for(const e of S.E){if(e.hp<=0||e.k==='cell')continue;e.age+=dt;const held=p.hook&&p.hook.e===e;if(held){const k=Math.exp(-5*dt);e.vx*=k;e.vy*=k;e.vz*=k;e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;continue}const dx=p.x-e.x,dy=p.y+1-e.y,dz=p.z-e.z,d=hyp(dx,dy,dz)||1;
       if(e.k==='gun'){if(d<78&&(e.belly?p.y<e.y:p.y>e.y-9)){e.fire-=dt;if(e.fire<=0){shoot(e,38,.10,.055);e.burst=e.burst>0?e.burst-1:2;e.fire=e.burst>0?.22:rnd(2.4,4)}}}
       else if(e.k==='skim'){
         e.a+=dt*e.spin;const r=e.r,gx=p.x+p.vx*.5+sin(e.a)*r,gz=p.z+p.vz*.5+cos(e.a)*r,ax=(gx-e.x)*1.9-(e.vx-p.vx*.92)*1.6,az=(gz-e.z)*1.9-(e.vz-p.vz*.92)*1.6;e.vx+=ax*dt;e.vz+=az*dt;const n=hyp(e.vx,e.vz);if(n>58){e.vx*=58/n;e.vz*=58/n}e.x+=e.vx*dt;e.z+=e.vz*dt;const gy=Math.max(H(e.x,e.z)+2.6,Math.min(p.y+2,H(e.x,e.z)+34))+sin(e.age*2+e.id)*.6;e.y=lerp(e.y,gy,1-Math.exp(-4*dt));e.y=Math.max(e.y,H(e.x,e.z)+1.6);
@@ -116,7 +116,7 @@ function make(R=Math.random){
   /* ---------- you ---------- */
   const look=()=>[-sin(p.yaw)*cos(p.pitch),sin(p.pitch),-cos(p.yaw)*cos(p.pitch)];S.look=look;
   // the camera hangs behind your right shoulder
-  function eye(){const [dx,dy,dz]=look(),rx=cos(p.yaw),rz=-sin(p.yaw);let x=p.x+rx*1.15-dx*7.4,y=p.y+2.75-dy*6.2,z=p.z+rz*1.15-dz*7.4;const hx=p.x+rx*.3,hy=p.y+2.1,hz=p.z+rz*.3;for(const g of S.G){if(hyp(g.x-p.x,g.z-p.z)>75)continue;for(let t=.1;t<=1.001;t+=.1){const u=lerp(hx,x,t)-g.x,v=lerp(hy,y,t)-g.y,w=lerp(hz,z,t)-g.z;let hit=false;for(const [bx,by,bz,a,b,c] of KINDS[g.kind].blocks)if(Math.abs(u-bx)<a+.4&&Math.abs(v-by)<b+.4&&Math.abs(w-bz)<c+.4){hit=true;break}if(hit){const k=Math.max(.08,t-.12);x=lerp(hx,x,k);y=lerp(hy,y,k);z=lerp(hz,z,k);break}}}y=Math.max(y,H(x,z)+.7);return[x,y,z]}S.eye=eye;
+  function eye(){const [dx,dy,dz]=look(),rx=cos(p.yaw),rz=-sin(p.yaw);let x=p.x+rx*1.15-dx*7.4,y=p.y+2.75-dy*6.2,z=p.z+rz*1.15-dz*7.4;const hx=p.x+rx*.3,hy=p.y+2.1,hz=p.z+rz*.3;for(const g of S.G){if(hyp(g.x-p.x,g.z-p.z)>75)continue;for(let t=.1;t<=1.001;t+=.1){const u=lerp(hx,x,t)-g.x,v=lerp(hy,y,t)-g.y,w=lerp(hz,z,t)-g.z;let hit=false;for(const [bx,by,bz,a,b,c] of KINDS[g.kind].blocks)if(Math.abs(u-bx)<a+.4&&Math.abs(v-by)<b+.4&&Math.abs(w-bz)<c+.4){hit=true;break}if(hit){const k=Math.max(.08,t-.12);x=lerp(hx,x,k);y=lerp(hy,y,k);z=lerp(hz,z,k);break}}}for(let i=0;i<7&&y<H(x,z)+.7;i++){x=lerp(x,hx,.16);y=lerp(y,hy+.5,.16);z=lerp(z,hz,.16)}y=Math.max(y,H(x,z)+.7);return[x,y,z]}S.eye=eye;
   function rim(g){ // edges of a giant you can swing over
     const K=KINDS[g.kind],b=K.box,out=[];const top=K.blocks.filter(q=>q[6]===0&&q[3]*q[5]>200);for(const [bx,by,bz,w,h,d] of top)for(let i=0;i<=4;i++){const z=bz-d+d*2*(i+.5)/5.;for(const s of[-1,1])out.push([bx+s*w,by+h,z,s,0])}for(const [bx,by,bz,w,h,d] of top)for(const s of[-1,1])out.push([bx,by+h,bz+s*d,0,s]);return out}
   const RIM={};
@@ -172,7 +172,7 @@ function make(R=Math.random){
   function rocks(){for(const r of S.rocks){if(Math.abs(r.x-p.x)>16||Math.abs(r.z-p.z)>16||p.y>r.y+r.h)continue;const c=cos(r.a),q=sin(r.a),ox=p.x-r.x,oz=p.z-r.z,lx=c*ox-q*oz,lz=q*ox+c*oz,w=r.w*.86+.5,d=r.d*.86+.5;if(Math.abs(lx)<w&&Math.abs(lz)<d){let nx=0,nz=0;if(w-Math.abs(lx)<d-Math.abs(lz))nx=Math.sign(lx)*(w-Math.abs(lx));else nz=Math.sign(lz)*(d-Math.abs(lz));const wx=c*nx+q*nz,wz=-q*nx+c*nz,n=hyp(wx,wz)||1;p.x+=wx;p.z+=wz;const vn=(p.vx*wx+p.vz*wz)/n;if(vn<0){p.vx-=wx/n*vn*1.25;p.vz-=wz/n*vn*1.25;if(vn<-14)emit('bump')}}}}
   function heat(dt){
     const w=shaded(p.x,p.y+1.1,p.z);p.where=w;const sun=S.sunK>.05&&!w;p.shade=!sun;p.sunT=sun?(p.sunT||0)+dt:0;
-    if(p.imm>0)p.heat=Math.max(0,p.heat-dt*.3);else if(sun){if(!S.god){p.heat+=dt*S.sunK*(.072+.052*clamp(S.sun.y/.88,0,1)+.014*Math.min(9,S.day-1));if(p.heat>=1){S.cause='sun';check()}}}
+    if(p.imm>0)p.heat=Math.max(0,p.heat-dt*.3);else if(sun){if(!S.god){p.heat+=dt*S.sunK*(.062+.050*clamp(S.sun.y/.88,0,1)+.013*Math.min(9,S.day-1));if(p.heat>=1){S.cause='sun';check()}}}
     else p.heat=Math.max(0,p.heat-dt*(S.night>0?.11:S.storm>.5?.12:.36));
     for(let i=S.F.length;i--;){const f=S.F[i];if(hyp(f.x-p.x,f.y-p.y-.8,f.z-p.z)<3.2){seen.add(f.k);S.F.splice(i,1);p.heat=Math.max(0,p.heat-.3);chain();add(100,'Water',f);emit('water',f)}}}
   /* ---------- one step ---------- */

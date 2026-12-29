@@ -78,18 +78,18 @@ void main(){
   float w1=ns(v*.11)*3.+ns(v*.7)*.55,f1=exp(-d/30.),f2=exp(-d/190.);float q=v.y*4.6+v.x*1.1+w1*3.2;float r1=cos(q+.7*cos(q));float q2=v.y*.95+v.x*.34+ns(v*.05)*7.;float r2=cos(q2+.6*cos(q2));float flat_=smoothstep(.72,.97,n.y);
   n=normalize(n+vec3(.24,0.,1.)*(r1*.17*f1*flat_+r2*.075*f2*flat_));
   float gr=(ns(v*9.)-.5)*f1*.10+(ns(v*.31)-.5)*.10+(ns(v*.021)-.5)*.16;
-  vec3 al=mix(vec3(.43,.135,.034),vec3(.56,.215,.066),clamp(.5+gr*2.4+wP.y*.012,0.,1.));al*=1.-.10*f1*flat_*(1.-r1);
+  vec3 al=mix(vec3(.40,.112,.026),vec3(.53,.172,.046),clamp(.5+gr*2.4+wP.y*.012,0.,1.));al*=1.-.10*f1*flat_*(1.-r1);
   float sh=1.;
   #if NUM_DIR_LIGHT_SHADOWS>0
   sh=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);
   #endif
   float far_=smoothstep(56.,68.,length(wP-pp));sh=min(mix(sh,1.,far_),mix(1.,boxes(wP),max(far_,float(NUM_DIR_LIGHT_SHADOWS==0))));
-  if(sh>.01)sh=min(sh,dune(wP+vec3(0.,.12,0.)+g*.1));
+  if(sh>.01&&dot(g,sd)>-.02)sh=min(sh,dune(wP+vec3(0.,.12,0.)+g*.1));
   float nl=max(dot(n,sd),0.),gl=max(dot(g,sd),0.);vec3 vd=normalize(cameraPosition-wP);
   vec3 c=al*sc*(nl*.85+gl*.15)*sh;
   c+=al*am*vec3(1.45,1.55,2.1)*(.55+.45*n.y);c+=al*sc*.055*(1.-n.y)*(.4+.6*sh); // light bounced between the dunes
   float rim=pow(1.-max(dot(vd,n),0.),4.);c+=sc*vec3(1.,.66,.38)*rim*pow(max(dot(-vd,sd),0.),2.)*.34*sh; // glow against the sun
-  vec2 sp=floor(v*42.);float sk=hs(sp);c+=sc*step(.9925,sk)*pow(max(dot(reflect(-vd,normalize(n+vec3(hs(sp+3.)-.5,0.,hs(sp+7.)-.5)*.9)),sd),0.),26.)*exp(-d/17.)*5.*sh;
+  vec2 sp=floor(v*42.+ns(v*3.)*9.);float sk=hs(sp);c+=sc*step(.9925,sk)*pow(max(dot(reflect(-vd,normalize(n+vec3(hs(sp+3.)-.5,0.,hs(sp+7.)-.5)*.9)),sd),0.),26.)*exp(-d/17.)*5.*sh;
   for(int i=0;i<NUM_POINT_LIGHTS;i++){vec3 L=pointLights[i].position-(viewMatrix*vec4(wP,1.)).xyz;float l=length(L);c+=al*pointLights[i].color*pow(clamp(1.-l/90.,0.,1.),2.2)*.5;}
   // sand running over the surface
   vec2 wd=vec2(.8,-.6);float st=ns(vec2(dot(v,wd)*.05-t*1.5,dot(v,vec2(.6,.8))*.55))*ns(vec2(dot(v,wd)*.13-t*3.1,dot(v,vec2(.6,.8))*1.3+4.));st=smoothstep(.34,.72,st)*(.16+.5*storm)*smoothstep(4.,18.,d)*(1.-smoothstep(140.,420.,d));c=mix(c,(al*1.25+.02)*(sc*sh*.75+am),st);
@@ -195,7 +195,7 @@ const mix3=(c,a,b,t)=>c.setRGB(lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2
 function light(S,raw){
   nk=lerp(nk,S.night>0?1:0,S.menu?1:1-Math.exp(-1.3*raw));const e=clamp((S.sun.y-.18)/.62,0,1),n=nk,w=S.night>0?1:clamp(Math.min(S.u/.03,(1-S.u)/.03)*.85+.15,0,1),st=S.storm;
   U.sd.value.set(S.sun.x,S.sun.y,S.sun.z);U.night.value=n;U.storm.value=st;U.t.value=time%2000;
-  mix3(U.sc.value,[3.5,1.72,.72],[4.0,3.1,2.05],Math.sqrt(e));mix3(D2,[.20,.33,.62],[.20,.33,.62],0);U.sc.value.lerp(D2,n).multiplyScalar(w*(1-st*.93));
+  mix3(U.sc.value,[3.5,1.72,.72],[3.7,2.85,1.95],Math.sqrt(e));mix3(D2,[.20,.33,.62],[.20,.33,.62],0);U.sc.value.lerp(D2,n).multiplyScalar(w*(1-st*.93));
   mix3(U.am.value,[.30,.30,.52],[.42,.47,.66],e);mix3(D2,[.035,.055,.13],[0,0,0],0);U.am.value.lerp(D2,n);if(st>0)U.am.value.lerp(D2.setRGB(.42,.24,.12).multiplyScalar(lerp(1,.18,n)),st*.8);
   mix3(U.fa.value,[.74,.34,.22],[.84,.55,.36],e);U.fa.value.lerp(D2.setRGB(.030,.045,.10),n);mix3(U.fb.value,[1.75,.72,.26],[1.25,.86,.52],e);U.fb.value.lerp(D2.setRGB(.05,.075,.15),n);mix3(U.zen.value,[.10,.20,.40],[.055,.22,.46],e);U.zen.value.lerp(D2.setRGB(.006,.011,.035),n);
   sun.color.copy(U.sc.value);const m=Math.max(sun.color.r,sun.color.g,sun.color.b,.001);sun.color.multiplyScalar(1/m);sun.intensity=m*1.02;hemi.color.copy(U.am.value);hemi.groundColor.setRGB(U.sc.value.r*.13+U.am.value.r*.5,U.sc.value.g*.07+U.am.value.g*.4,U.sc.value.b*.03+U.am.value.b*.3);hemi.intensity=1.15;const q=lerp(.62,.07,n)*lerp(1,.55,st);for(const k of mats)k.envMapIntensity=q*(k.ek||1)}
@@ -237,7 +237,7 @@ function cloth(p,dt){
   const n=scarf.n;rider.updateMatrixWorld(true);const a=D.set(.02,1.62,.16).applyMatrix4(rider.matrixWorld),x0=a.x,y0=a.y,z0=a.z;if(!scarf.p||Math.hypot(scarf.p[0].x-x0,scarf.p[0].y-y0,scarf.p[0].z-z0)>9){scarf.p=Array.from({length:n},(_,i)=>({x:x0,y:y0-.02*i,z:z0+i*.2,ox:x0,oy:y0-.02*i,oz:z0+i*.2}))}
   const P=scarf.p;scarf.visible=rider.visible;const h=Math.min(dt,.033);if(h>0){const wx=6+Math.sin(time*2.3)*3,wz=-3;for(let i=1;i<n;i++){const q=P[i],vx=(q.x-q.ox)*.94,vy=(q.y-q.oy)*.94,vz=(q.z-q.oz)*.94,f=.030;q.ox=q.x;q.oy=q.y;q.oz=q.z;q.x+=vx+(wx*f+Math.sin(time*13+i*.8)*.35)*h;q.y+=vy+(-3.2+Math.sin(time*9+i*1.1)*4.4)*h*h*5;q.z+=vz+(wz*f+Math.cos(time*11+i*.9)*.3)*h}
     P[0].x=x0;P[0].y=y0;P[0].z=z0;for(let k=0;k<5;k++)for(let i=1;i<n;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.hypot(dx,dy,dz)||1e-6,s=(d-.125)/d;if(i===1){b.x-=dx*s;b.y-=dy*s;b.z-=dz*s}else{b.x-=dx*s*.5;b.y-=dy*s*.5;b.z-=dz*s*.5;a.x+=dx*s*.5;a.y+=dy*s*.5;a.z+=dz*s*.5}const g=H(b.x,b.z)+.06;if(b.y<g)b.y=g}}
-  const o=scarf.geometry.attributes.position;for(let i=0;i<n;i++){const q=P[i],w=.115*(1+.35*Math.sin(i*.55))*(1-.25*i/n),tw=Math.sin(time*5+i*.7)*.75+i*.06;o.setXYZ(i*2,q.x-Math.sin(tw)*w*.4,q.y+Math.cos(tw)*w,q.z);o.setXYZ(i*2+1,q.x+Math.sin(tw)*w*.4,q.y-Math.cos(tw)*w,q.z)}o.needsUpdate=true;scarf.geometry.computeVertexNormals()}
+  const o=scarf.geometry.attributes.position;for(let i=0;i<n;i++){const q=P[i],w=.115*(1+.35*Math.sin(i*.55))*(1-.25*i/n),tw=Math.sin(time*5+i*.7)*.4;o.setXYZ(i*2,q.x-Math.sin(tw)*w*.4,q.y+Math.cos(tw)*w,q.z);o.setXYZ(i*2+1,q.x+Math.sin(tw)*w*.4,q.y-Math.cos(tw)*w,q.z)}o.needsUpdate=true;scarf.geometry.computeVertexNormals()}
 function tracks(p,mode){
   const q=trail.q,on=p.on==='sand'&&mode==='play',l=q[0];if(on&&(!l||Math.hypot(l.x-p.x,l.z-p.z)>.55)){const s=Math.sin(head+.0),c=Math.cos(head);q.unshift({x:p.x,z:p.z,nx:c*(.22+Math.abs(p.lean)*.25),nz:-s*(.22+Math.abs(p.lean)*.25),a:l&&Math.hypot(l.x-p.x,l.z-p.z)<4?1:0});if(q.length>trail.n)q.pop()}
   const o=trail.geometry.attributes.position,a=trail.geometry.attributes.a;for(let i=0;i<trail.n;i++){const e=q[i]||q[q.length-1];if(!e){o.setXYZ(i*2,0,-99,0);o.setXYZ(i*2+1,0,-99,0);continue}const x=e.x+e.nx,z=e.z+e.nz,X=e.x-e.nx,Z=e.z-e.nz;o.setXYZ(i*2,x,H(x,z)+.07,z);o.setXYZ(i*2+1,X,H(X,Z)+.07,Z);const n=q[i-1],k=i<q.length&&e.a&&(!n||n.a)?1-i/trail.n:0;a.setX(i*2,k);a.setX(i*2+1,k)}o.needsUpdate=a.needsUpdate=true}
@@ -246,5 +246,5 @@ let slow=0,frames=0,seen=0;
 function pace(raw){ // step the detail down on slower machines
   if(document.hidden||++seen<20||raw>5){slow=frames=0;return}slow+=raw;frames++;if(slow<1.4||frames<4)return;const a=slow/frames;slow=frames=0;if(tier<3&&a>[.021,.027,.045][tier]){tier++;R3.setPixelRatio([0,1,.8,.55][tier]);land.material.defines={STEPS:[24,18,13,8][tier]};land.material.needsUpdate=true;if(tier>=2){sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}if(tier===3)bloom.enabled=false;size()}}
 function project(x,y,z){A.set(x,y,z).project(cam);return{x:(A.x*.5+.5)*innerWidth,y:(-.5*A.y+.5)*innerHeight,on:A.z<1&&Math.abs(A.x)<1.02&&Math.abs(A.y)<1.02,behind:A.z>=1,nx:A.x,ny:A.y}}
-return{init,draw,event,reset,pace,project,explode,get tier(){return tier},get info(){return R3.info.render},get cam(){return cam},get sun(){return sun}};
+return{init,draw,snap:S=>{nk=S.night>0?1:0},event,reset,pace,project,explode,get tier(){return tier},get info(){return R3.info.render},get cam(){return cam},get sun(){return sun}};
 })();
