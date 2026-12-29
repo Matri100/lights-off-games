@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lights Off Games</title>
-<meta name="description" content="Horror games you can play in your browser.">
+<meta name="description" content="Horror and action games you can play in your browser.">
 <meta property="og:title" content="Lights Off Games">
-<meta property="og:description" content="Horror games you can play in your browser.">
+<meta property="og:description" content="Horror and action games you can play in your browser.">
 <meta property="og:image" content="__ORIGIN__/art/zielona-linia.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101214'/%3E%3Ccircle cx='11' cy='16' r='3' fill='%23fff'/%3E%3Ccircle cx='21' cy='16' r='3' fill='%23fff'/%3E%3C/svg%3E">
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@700&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&family=Caprasimo&family=Chakra+Petch:wght@700&family=Gochi+Hand&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@700&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&family=Caprasimo&family=Chakra+Petch:wght@700&family=Gochi+Hand&family=Saira+Extra+Condensed:wght@800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0b0c0e;--ink:#eef0ec;--dim:#b4b8b3}
 *{box-sizing:border-box;min-width:0}
@@ -18,29 +18,33 @@ body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var
 header,footer{padding:18px max(20px,3vw);display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;justify-content:space-between}
 header h1{margin:0;font:700 30px/1 "Barlow Condensed","Arial Narrow",sans-serif}
 header p,footer p{margin:0;color:var(--dim)}footer{font-size:15px}
-main{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));grid-auto-rows:minmax(min(560px,78vh),1fr);gap:3px}
+main{flex:1}
+.kind{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;padding:26px max(20px,3vw) 12px}.kind h2{margin:0;font:700 34px/1 "Barlow Condensed","Arial Narrow",sans-serif}.kind p{margin:0;color:var(--dim)}section:first-child .kind{padding-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));grid-auto-rows:minmax(min(560px,78vh),1fr);gap:3px}
 .game{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,3vw,44px);overflow:hidden;color:inherit;text-decoration:none;isolation:isolate}
 .game img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;filter:brightness(1.05);transition:filter .5s,transform 1.2s}
 .game::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,#08090bf2 0,#08090bb0 34%,#08090b00 68%)}
 .game:hover img,.game:focus-visible img{filter:brightness(1.4);transform:scale(1.035)}
 .game:focus-visible{outline:3px solid var(--c);outline-offset:-3px}
-.game h2{margin:0 0 8px;font-weight:700;font-size:clamp(42px,4.3vw,72px);line-height:.95}
+.game h3{margin:0 0 8px;font-weight:700;font-size:clamp(42px,4.3vw,72px);line-height:.95}
 .game p{margin:0 0 14px;max-width:40ch;text-shadow:0 1px 6px #000}
 .game ul{list-style:none;margin:0 0 20px;padding:0;display:flex;flex-wrap:wrap;gap:2px 18px;color:var(--dim);font-size:15px}
 .play{align-self:flex-start;display:inline-flex;align-items:center;min-height:50px;padding:0 28px;border-radius:4px;background:var(--c);color:#0b0c0e;font:700 22px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+/* one game alone in its row gets a wide picture */
+.grid .game:only-child img{object-position:50% 42%}.grid:has(.game:only-child){grid-auto-rows:minmax(min(520px,70vh),1fr)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.game:hover img{transform:none}}
 </style>
 </head>
 <body>
-<header><h1>Lights Off Games</h1><p>Horror games you can play right here in your browser.</p></header>
+<header><h1>Lights Off Games</h1><p>Games you can play right here in your browser.</p></header>
 <main id="games"></main>
-<footer><p>Contains sudden, very loud scares. Not for young children.</p><p>Best on a computer, with headphones.</p></footer>
+<footer><p>The horror games have sudden, very loud scares. Not for young children.</p><p>Best on a computer, with headphones.</p></footer>
 <script src="/games.js"></script>
 <script>
-document.getElementById('games').innerHTML = GAMES.map(g => `<a class="game" href="/${g.slug}/" style="--c:${g.color}">
+document.getElementById('games').innerHTML = KINDS.map(k => `<section aria-labelledby="k-${k.id}"><div class="kind"><h2 id="k-${k.id}">${k.title}</h2><p>${k.note}</p></div><div class="grid ${k.id}">` + GAMES.filter(g => g.kind === k.id).map(g => `<a class="game" href="/${g.slug}/" style="--c:${g.color}">
   <img src="/art/${g.slug}.jpg" alt="">
-  <h2 style="font-family:'${g.font}','Arial Narrow',sans-serif">${g.title}</h2>
-  <p>${g.pitch}</p><ul>${g.facts.map(f => `<li>${f}</li>`).join('')}</ul><span class="play">Play</span></a>`).join('');
+  <h3 style="font-family:'${g.font}','Arial Narrow',sans-serif">${g.title}</h3>
+  <p>${g.pitch}</p><ul>${g.facts.map(f => `<li>${f}</li>`).join('')}</ul><span class="play">Play</span></a>`).join('') + '</div></section>').join('');
 </script>
 </body>
 </html>
