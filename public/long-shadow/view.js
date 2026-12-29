@@ -89,7 +89,7 @@ void main(){
   float ex=mix(.80,.46,smoothstep(.2,.8,sd.y)*(1.-night));vec3 c=al*sc*ex*(nl*.85+gl*.15)*sh;
   c+=al*am*vec3(1.45,1.55,2.1)*(.55+.45*n.y);c+=al*sc*.055*(1.-n.y)*(.4+.6*sh); // light bounced between the dunes
   float rim=pow(1.-max(dot(vd,n),0.),4.);c+=sc*vec3(1.,.66,.38)*rim*pow(max(dot(-vd,sd),0.),2.)*.34*sh; // glow against the sun
-  vec2 sp=floor(v*42.+ns(v*3.)*9.);float sk=hs(sp);c+=sc*step(.9925,sk)*pow(max(dot(reflect(-vd,normalize(n+vec3(hs(sp+3.)-.5,0.,hs(sp+7.)-.5)*.9)),sd),0.),26.)*exp(-d/17.)*5.*sh;
+  vec2 sp=floor(v*42.+ns(v*3.)*9.);float sk=hs(sp);c+=sc*step(.9925,sk)*pow(max(dot(reflect(-vd,normalize(n+vec3(hs(sp+3.)-.5,0.,hs(sp+7.)-.5)*.9)),sd),0.),26.)*exp(-d/17.)*2.2*sh;
   for(int i=0;i<NUM_POINT_LIGHTS;i++){vec3 L=pointLights[i].position-(viewMatrix*vec4(wP,1.)).xyz;float l=length(L);c+=al*pointLights[i].color*pow(clamp(1.-l/90.,0.,1.),2.2)*.5;}
   // sand running over the surface
   vec2 wd=vec2(.8,-.6);float st=ns(vec2(dot(v,wd)*.05-t*1.5,dot(v,vec2(.6,.8))*.55))*ns(vec2(dot(v,wd)*.13-t*3.1,dot(v,vec2(.6,.8))*1.3+4.));st=smoothstep(.34,.72,st)*(.16+.5*storm)*smoothstep(4.,18.,d)*(1.-smoothstep(140.,420.,d));c=mix(c,(al*1.25+.015)*(sc*ex*sh*.9+am),st);
