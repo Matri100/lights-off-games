@@ -13,6 +13,6 @@ const GAMES = [
     pitch: 'Your little brother wants you to check for monsters. Tonight you have to get him out of the house before he cries.',
     facts: ['Keep Sam calm and quiet', 'Headphones make it worse', 'Loud jump scares'] },
   { slug: 'deep-end', title: 'Deep End', font: 'Barlow Condensed', color: '#8fe0c4',
-    pitch: 'Get to the lit door on the far side of the pool. If you fall in, get out fast.',
-    facts: ['Jumping, five levels and more', 'A new route every time', 'Jump scares'] }
+    pitch: 'You’re the night cleaner, and you have to drain the pool. It lives in there. When the water’s gone, run.',
+    facts: ['Jump, turn valves, run', 'A new route every time', 'Jump scares'] }
 ];

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Deep End</title>
-<meta name="description" content="Cross the pool. Do not touch the water. A first-person horror platformer in your browser.">
+<meta name="description" content="Drain the pool. Do not touch the water. A first-person horror platformer in your browser.">
 <meta property="og:title" content="Deep End">
-<meta property="og:description" content="Cross the pool. Do not touch the water. A first-person horror platformer in your browser.">
+<meta property="og:description" content="Drain the pool. Do not touch the water. A first-person horror platformer in your browser.">
 <meta property="og:image" content="__ORIGIN__/art/deep-end.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="A first-person 3D horror platform game set in a huge abandoned indoor swimming pool at night. The player jumps between tiles, floats, sinking rafts, sliding and crumbling platforms to reach the lit exit, over five levels and endless extra ones, with a new random route every time. Falling in the dark water makes a drowned half-human, half-fish monster rush over, and it takes two jumps to climb back out. Also a horror obstacle course, a parkour game or a floor-is-lava game.">
@@ -45,15 +45,17 @@ dt{color:var(--ink);font-weight:600}dd{margin:0}
 #stick{left:24px;bottom:30px;width:124px;height:124px;border:2px solid #e4f0ea60}
 #nub{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:#e4f0ea80}
 #jump{right:24px;bottom:40px;width:104px;height:104px;pointer-events:auto;background:#e4f0eacc;padding:0;touch-action:none}
+#turn{position:absolute;right:140px;bottom:104px;width:92px;height:92px;border-radius:50%;pointer-events:auto;background:#ff6a50;padding:0;touch-action:none}
+#bar{position:absolute;left:50%;bottom:19%;width:180px;margin-left:-90px;height:7px;background:#0009;border-radius:3px}#bar i{display:block;height:100%;width:0;background:var(--red);border-radius:3px}
 </style>
 <canvas id="view" aria-label="First-person view of a dark indoor pool"></canvas>
 <div id="fear"></div><div id="black"></div>
-<div id="hud" hidden><div id="left"></div><div id="dot"></div><div id="say" role="status"></div></div>
-<div id="touch" hidden><div id="stick"><div id="nub"></div></div><button id="jump">Jump</button></div>
+<div id="hud" hidden><div id="left"></div><div id="dot"></div><div id="say" role="status"></div><div id="bar" hidden><i></i></div></div>
+<div id="touch" hidden><div id="stick"><div id="nub"></div></div><button id="jump">Jump</button><button id="turn" hidden>Turn</button></div>
 <button id="mute" aria-pressed="false">Sound on</button>
 <main class="menu" id="menu">
   <h1 id="head">Deep End</h1>
-  <p id="text">Get to the lit door on the far side. Stay on the platforms. If you fall in, it comes for you.</p>
+  <p id="text">You’re the night cleaner, and you have to drain the pool. Cross it, open the valves, and turn the big wheel on the far side. If you fall in, it comes for you. When the water’s gone, run.</p>
   <dl id="keys"></dl>
   <div><button id="play" disabled>Loading…</button> <a class="home" href="/">All games</a></div>
   <div id="levels"></div>
@@ -95,36 +97,62 @@ let lv=0,lev=LEVELS[0],near,far,L,main;const plats=[];
 // a new route every time; every gap stays inside one running jump, even with sliding platforms
 function route(){
   const R=Math.random,mix=(a,b)=>a+(b-a)*R(),bag=[];for(const k in lev.kinds)for(let i=0;i<lev.kinds[k];i++)bag.push(k);
+  const nv=lv>1?3:2,vi=new Set();for(let k=0;k<nv;k++)vi.add(Math.max(2,Math.min(lev.n-3,Math.round(lev.n*(k+.7)/(nv+.35)))));
   near={type:'shore',x:0,z:4,w:W,d:8,y:.6};plats.length=0;plats.push(near);let side=R()<.5?-1:1;
   for(let i=0;i<lev.n;i++){
-    const p=plats[plats.length-1],type=i===0||i===lev.n-1?'tile':bag[R()*bag.length|0],t=i/lev.n;
+    const p=plats[plats.length-1],type=i===0||i===lev.n-1||vi.has(i)?'tile':bag[R()*bag.length|0],t=i/lev.n;
     const w=mix(...lev.size),d=mix(...lev.size)*.95,gap=clamp(lerp(lev.gap[0],lev.gap[1],t)+mix(-.2,.2),2.3,4),amp=type==='slide'?mix(.9,1.5):0;
     if(R()<.65)side=-side;
     let x=clamp((i?p.x:mix(-3,3))+side*mix(.8,5.2),-8.5,8.5);
     const room=(w+p.w)/2+Math.max(0,gap*.86-amp-(p.amp||0));if(i)x=clamp(x,p.x-room,p.x+room);
     let dx=0;for(let k=0;k<20;k++){dx=Math.max(0,Math.abs(x-p.x)-(w+p.w)/2);const dz2=gap*gap-dx*dx,worst=Math.max(0,Math.abs(x-p.x)+amp+(p.amp||0)-(w+p.w)/2);if(dz2>0&&Math.hypot(worst,Math.sqrt(dz2))<=4.5)break;x=lerp(x,p.x,.15)}
-    plats.push({type,x,w,d,amp,gap,y:type==='float'?.4:mix(.5,.9),z:p.z-(d+p.d)/2-Math.sqrt(gap*gap-dx*dx)});
+    plats.push({type,x,w,d,amp,gap,y:type==='float'?.4:mix(.5,.68),z:p.z-(d+p.d)/2-Math.sqrt(gap*gap-dx*dx)});
   }
   const last=plats[plats.length-1];L=-(last.z-last.d/2-3.3);
   far={type:'shore',x:0,z:-L-4,w:W,d:8,y:.6};plats.push(far);main=plats.length;
-  for(let i=2;i<main-2;i+=3){const p=plats[i],sd=R()<.5?-1:1,q={type:R()<.5?'tile':'float',w:2,d:2,y:.45,amp:0,z:p.z-1,x:p.x+sd*(p.w/2+4)};
-    if(Math.abs(q.x)<W/2-2&&plats.every(o=>gapOf(o,q)>1.4+(o.amp||0)))plats.push(q)}
-  for(const p of plats)Object.assign(p,{amp:p.amp||0,x0:p.x,y0:p.y,sx:0,sz:0,stand:0,ph:p.z*1.7,sunk:0,vx:0,gone:0});
+  pool.valves=[];for(const i of vi){const p=plats[i+1];let q=null;for(let k=0;k<60&&!q;k++){const sd=k%2?1:-1,c={type:'tile',w:2.3,d:2.3,y:.6,amp:0,x:p.x+sd*(p.w/2+1.15+mix(2.4,3.2)),z:p.z+mix(-1,1)};if(Math.abs(c.x)<W/2-1.9&&plats.every(o=>o===p||gapOf(o,c)>1.3+(o.amp||0)))q=c}if(!q)return route();q.valve=true;plats.push(q);pool.valves.push({p:q,x:q.x+Math.sign(q.x-p.x)*.62,z:q.z})}
+  pool.valves.push({p:far,x:0,z:-L-5.4,master:true});
+  for(const p of plats)Object.assign(p,{amp:p.amp||0,x0:p.x,y0:p.y,sx:0,sz:0,stand:0,ph:p.z*1.7,sunk:0,vx:0,gone:0});valvesFor();
 }
 function gapOf(a,b){return Math.hypot(Math.max(0,Math.abs(a.x-b.x)-(a.w+b.w)/2),Math.max(0,Math.abs(a.z-b.z)-(a.d+b.d)/2))}
+
+/* ---------- the cleaner's job: open the valves, drain the pool, get out along the bottom ---------- */
+const FL=-3.6,LADDERS=[-8,0,8],TURN=2.1,floorP={type:'floor',x:0,z:0,w:W,d:10,y:FL,sx:0,sz:0,amp:0};
+const pool={wl:0,to:0,drained:false,valves:[],left:0,t:0,near:null,squeak:0,warn:0};
+const fixed=p=>p.type==='tile'||p.type==='shore';
+function valvesFor(){pool.valves.forEach(v=>{v.work=0;v.on=false});Object.assign(pool,{wl:0,to:0,drained:false,left:pool.valves.length-1,t:0,near:null,warn:0});Object.assign(mon,{crawl:0,ct:0,slap:0});floorP.d=L;floorP.z=-L/2}
+function valveStep(dt){
+  pool.near=null;if(me.mode==='ground')for(const v of pool.valves)if(!v.on&&me.on===v.p&&Math.hypot(v.x-me.x,v.z-me.z)<(v.master?1.9:1.7))pool.near=v;
+  const v=pool.near;if(v&&(keys.KeyE||keys.Turn)){
+    if(v.master&&pool.left>0)pool.warn=2;
+    else{v.work+=dt;me.vx*=.8;me.vz*=.8;me.idle=Math.max(me.idle,T.stare-.7);if((pool.squeak-=dt)<0){pool.squeak=.5;hit('squeak',v)}
+      if(v.work>=(v.master?2.8:TURN)){v.on=true;hit('drain',v.master);if(v.master){pool.to=-3.9;mon.dark=1.2}else{pool.left--;pool.to-=.27}}}}
+  pool.warn-=dt;pool.wl=Math.max(pool.to,pool.wl-dt*(pool.to<-2?.72:.2));
+  if(!pool.drained&&pool.wl<FL+1.05){pool.drained=true;mon.crawl=1;mon.ct=0;mon.x=(me.x>0?-1:1)*(W/2-3.4);mon.z=clamp(me.z,-L+5,-6);if(me.mode==='swim'||me.mode==='hang'){me.mode='ground';me.on=floorP;me.y=FL;me.from=null}hit('moan')}
+}
+// out of the water it is slower than you. not by much
+function crawlStep(dt){
+  mon.ct+=dt;const dx=me.x-mon.x,dz=me.z-mon.z,d=Math.hypot(dx,dz)||1,wake=clamp((mon.ct-1.5)/1.4,0,1),sp=lerp(4.95,5.85,Math.min(1,lv/6))*wake*(d>16?1.12:1)*(.72+.28*Math.abs(Math.sin(mon.ct*4.2)));
+  const ax=mon.x,az=mon.z;mon.x+=dx/d*sp*dt;mon.z+=dz/d*sp*dt;for(const p of plats)if(fixed(p)&&inside(p,mon.x,mon.z,.7)){const ox=p.w/2+.7-Math.abs(mon.x-p.x),oz=p.d/2+.7-Math.abs(mon.z-p.z);if(ox<oz){mon.x+=(mon.x>p.x?1:-1)*ox;mon.z+=(Math.sign(dz)||1)*sp*.8*dt}else{mon.z+=(mon.z>p.z?1:-1)*oz;mon.x+=(Math.abs(dx)<.5?(p.x>mon.x?-1:1):Math.sign(dx))*sp*.8*dt}}
+  mon.x=clamp(mon.x,-W/2+1,W/2-1);mon.z=clamp(mon.z,-L+.8,-.8);const mx=mon.x-ax,mz=mon.z-az,m=Math.hypot(mx,mz);if(m>1e-4){const t=1-Math.exp(-5*dt);mon.hx=lerp(mon.hx,mx/m,t);mon.hz=lerp(mon.hz,mz/m,t)}
+  mon.y=lerp(mon.y,FL+.95+.12*Math.sin(mon.ct*8.4)*wake,1-Math.exp(-5*dt));mon.stare=0;mon.threat=clamp(1.15-d/11,0,1);
+  if(wake>.2&&(mon.slap-=dt*sp)<0){mon.slap=1.5;hit('slap')}
+  const up=me.y-FL;if(d<1.35&&up<1.4||d<1.5&&me.mode==='ground'&&me.on.type!=='shore'&&up<4.6||me.mode==='ladder'&&d<1.5&&up<2.6){mode='eat';eatT=0;deaths++;hit('bite')}
+}
+const onFloor=()=>me.mode==='ground'&&me.on===floorP;
 
 /* ---------- state ---------- */
 const me={x:0,y:.6,z:5,vx:0,vy:0,vz:0,yaw:0,pitch:-.05,mode:'ground',on:null,air:0,buf:0,rest:0,wet:0,t:0,from:null,step:0,dip:0,idle:0};
 const mon={x:0,z:-20,y:-1.6,a:0,cx:0,cz:-10,threat:0,hx:0,hz:1,stare:0,dark:0,did:0};
 const keys={},stick={x:0,y:0};
 let mode='menu',time=0,run=0,deaths=0,eatT=0,falls=0,save={open:0,best:{}};
-try{const v=JSON.parse(localStorage.getItem('deepend-save'));if(v&&v.best)save=v}catch(e){}
-const keep=()=>{try{localStorage.setItem('deepend-save',JSON.stringify(save))}catch(e){}};
+try{const v=JSON.parse(localStorage.getItem('deepend-drain'));if(v&&v.best)save=v;else{const o=JSON.parse(localStorage.getItem('deepend-save'));if(o&&o.open)save.open=o.open}}catch(e){}
+const keep=()=>{try{localStorage.setItem('deepend-drain',JSON.stringify(save))}catch(e){}};
 const progress=()=>clamp(-me.z/L,0,1);
 const topAt=(p,x,z)=>p.y-p.sx*(x-p.x)-p.sz*(z-p.z);
 const inside=(p,x,z,m)=>Math.abs(x-p.x)<p.w/2+m&&Math.abs(z-p.z)<p.d/2+m;
 function edge(p,x,z){const ex=clamp(x,p.x-p.w/2,p.x+p.w/2),ez=clamp(z,p.z-p.d/2,p.z+p.d/2);return{p,x:ex,z:ez,d:Math.hypot(ex-x,ez-z)}}
-function nearest(){let b=null;for(const p of plats){if(p.y<.15)continue;const e=edge(p,me.x,me.z);if(!b||e.d<b.d)b=e}return b}
+function nearest(){let b=null;for(const p of plats){if(p.y<pool.wl+.15)continue;const e=edge(p,me.x,me.z);if(!b||e.d<b.d)b=e}return b}
 const sfx={};let hit=()=>{};
 
 function reset(){
@@ -150,14 +178,14 @@ function step(dt){
     if(p.type==='shore')continue;
     const here=me.on===p,k=1-Math.exp(-5*dt);
     if(p.type==='float'){
-      p.y=p.y0+Math.sin(time*1.5+p.ph)*.09-(here?.1:0);
-      const m=here?.13:0;
-      p.sx=lerp(p.sx,Math.sin(time*1.1+p.ph)*.03+m*(me.x-p.x)/(p.w/2),k);
-      p.sz=lerp(p.sz,Math.cos(time*.9+p.ph)*.03+m*(me.z-p.z)/(p.d/2),k);
+      p.y=Math.max(FL+.42,p.y0+pool.wl+(pool.drained?0:Math.sin(time*1.5+p.ph)*.09-(here?.1:0)));
+      const m=here&&!pool.drained?.13:0;
+      p.sx=lerp(p.sx,(pool.drained?0:Math.sin(time*1.1+p.ph)*.03)+m*(me.x-p.x)/(p.w/2),k);
+      p.sz=lerp(p.sz,(pool.drained?0:Math.cos(time*.9+p.ph)*.03)+m*(me.z-p.z)/(p.d/2),k);
     }else if(p.type==='sink'){
-      p.stand=here?p.stand+dt:0;
-      if(p.stand>.7){if(!p.sunk){p.sunk=1;hit('groan')}p.y=Math.max(-.6,p.y-.42*dt)}
-      else if(!here){p.sunk=0;p.y=Math.min(p.y0,p.y+.9*dt)}
+      p.stand=here&&!pool.drained?p.stand+dt:0;const base=Math.max(FL+.42,p.y0+pool.wl);
+      if(p.stand>.7){if(!p.sunk){p.sunk=1;hit('groan')}p.y=Math.min(base,Math.max(pool.wl-.6,p.y-.42*dt))}
+      else if(!here){p.sunk=0;p.y=Math.min(base,p.y+.9*dt)}
     }else if(p.type==='slide'){
       const nx=p.x0+Math.sin(time*.8+p.ph)*p.amp;p.vx=(nx-p.x)/dt;if(here)me.x+=nx-p.x;p.x=nx;
     }else if(p.type==='crack'){
@@ -166,32 +194,37 @@ function step(dt){
       else p.y=Math.min(p.y0,p.y+4*dt);
     }
   }
+  valveStep(dt);
   const w=wish();me.buf-=dt;me.rest-=dt;me.dip*=Math.exp(-9*dt);
   if(me.mode==='ground'){
-    steer(w,T.run,T.groundAccel,dt);
+    steer(w,onFloor()?5.6:T.run,T.groundAccel,dt);
     me.x+=me.vx*dt;me.z+=me.vz*dt;
+    if(onFloor()){for(const q of plats){if(!inside(q,me.x,me.z,.3))continue;if(q.y-FL<.7&&inside(q,me.x,me.z,0)){me.on=q;break}if(fixed(q))push(q,.3)}me.z=Math.max(-L+.3,me.z);if(me.z>-.75&&LADDERS.some(x=>Math.abs(x-me.x)<1)){me.mode='ladder';me.x=LADDERS.find(x=>Math.abs(x-me.x)<1);me.vx=me.vz=0;hit('grab')}}
     const p=me.on;
     if(!inside(p,me.x,me.z,.18)){me.mode='air';me.on=null;me.air=0;me.vy=0}
-    else{me.y=topAt(p,me.x,me.z);if(me.y<-.2)splash()}
+    else{me.y=topAt(p,me.x,me.z);if(p!==floorP&&me.y<pool.wl-.2&&!pool.drained)splash()}
     me.step+=Math.hypot(me.vx,me.vz)*dt;if(me.step>2.1){me.step=0;hit('step',p)}
     if(me.mode==='ground'&&me.buf>0)leap();
+  }else if(me.mode==='ladder'){
+    me.y+=3.3*dt;me.z=lerp(me.z,-.42,1-Math.exp(-12*dt));me.step+=dt*3;if(me.step>1){me.step=0;hit('rung')}if(me.y>=.55){me.mode='ground';me.on=near;me.y=.6;me.z=.7;me.buf=0;hit('land',near)}
   }else if(me.mode==='air'){
     me.air+=dt;if(me.buf>0&&me.air<T.coyote&&me.vy<=0)leap();
     steer(w,T.run,T.airAccel,dt);
     const py=me.y;me.vy-=T.gravity*dt;me.x+=me.vx*dt;me.z+=me.vz*dt;me.y+=me.vy*dt;
     for(const p of plats){
       const top=topAt(p,me.x,me.z);
-      if(top<-.1||!inside(p,me.x,me.z,.18))continue;
+      if(top<pool.wl-.1&&!pool.drained||!inside(p,me.x,me.z,.18))continue;
       if(me.vy<=0&&me.y<=top&&(py>=top-.45)){me.dip=clamp(-me.vy*.03,0,.3);me.mode='ground';me.on=p;me.y=top;me.vy=0;hit('land',p);break}
-      if(me.y<top-.45)push(p);
+      if(me.y<top-.45&&!(pool.drained&&!fixed(p)&&me.y<top-1.6))push(p);
     }
-    if(me.mode==='air'&&me.y<-.5)splash();
+    if(me.mode==='air'&&pool.drained&&me.y<=FL){me.dip=clamp(-me.vy*.03,0,.4);me.mode='ground';me.on=floorP;me.y=FL;me.vy=0;hit('land',floorP);hit('wade')}
+    if(me.mode==='air'&&!pool.drained&&me.y<pool.wl-.5)splash();
   }else if(me.mode==='swim'){
     me.wet+=dt;
     const lung=me.rest>T.lungeRest-.42;
     steer(w,T.swim,lung?3:12,dt);
     me.x+=me.vx*dt;me.z+=me.vz*dt;
-    me.vy+=((FLOAT+Math.sin(time*2.2)*.05-me.y)*30-me.vy*7)*dt;me.y+=me.vy*dt;
+    me.vy+=((FLOAT+pool.wl+Math.sin(time*2.2)*.05-me.y)*30-me.vy*7)*dt;me.y+=me.vy*dt;
     const e=nearest();
     if(me.buf>0&&me.rest<=0){
       me.buf=0;me.rest=T.lungeRest;hit('stroke');
@@ -199,25 +232,27 @@ function step(dt){
       if(e.d<T.lungeReach){const n=Math.max(e.d,.01);dx=(e.x-me.x)/n;dz=(e.z-me.z)/n;me.from=e.p}else me.from=null;
       me.vx=dx*T.lunge;me.vz=dz*T.lunge;me.vy=2.2;
     }
-    if(me.from&&me.rest>0){const g=edge(me.from,me.x,me.z);if(g.d<.5&&me.from.y>.05){me.mode='hang';me.on=null;me.from=g.p;me.t=0;me.vx=me.vz=0;me.buf=0;me.hx=g.x-g.p.x;me.hz=g.z-g.p.z;hit('grab')}}
-    if(me.mode==='swim')for(const p of plats)if(p.y>-.1&&inside(p,me.x,me.z,.32))push(p,.32);
+    if(me.from&&me.rest>0){const g=edge(me.from,me.x,me.z);if(g.d<.5&&me.from.y>pool.wl+.05){me.mode='hang';me.on=null;me.from=g.p;me.t=0;me.vx=me.vz=0;me.buf=0;me.hx=g.x-g.p.x;me.hz=g.z-g.p.z;hit('grab')}}
+    if(me.mode==='swim')for(const p of plats)if(p.y>pool.wl-.1&&inside(p,me.x,me.z,.32))push(p,.32);
   }else if(me.mode==='hang'){
     me.wet+=dt;me.t+=dt;
     const p=me.from,ex=p.x+me.hx,ez=p.z+me.hz,o=outward(p,me.hx,me.hz);
     const k=1-Math.exp(-14*dt);me.x=lerp(me.x,ex+o.x*.38,k);me.z=lerp(me.z,ez+o.z*.38,k);me.y=lerp(me.y,p.y-1.15,k);
     if(me.buf>0&&me.t>.08){me.mode='climb';me.t=0;me.buf=0;me.sx=me.x;me.sy=me.y;me.sz=me.z;hit('climb')}
   }else if(me.mode==='climb'){
-    me.t+=dt;const p=me.from,o=outward(p,me.hx,me.hz),u=clamp(me.t/T.climb,0,1),v=u*u*(3-2*u);
+    me.t+=dt;const p=me.from,o=outward(p,me.hx,me.hz),u=clamp(me.t/(T.climb-pool.wl*.25),0,1),v=u*u*(3-2*u);
     me.x=lerp(me.sx,p.x+me.hx-o.x*.4,v*v);me.z=lerp(me.sz,p.z+me.hz-o.z*.4,v*v);me.y=lerp(me.sy,p.y,Math.sin(v*Math.PI/2));
     if(u>=1){me.mode='ground';me.on=p;me.vx=me.vz=me.vy=0;me.wet=0;p.stand=0;hit('land',p)}
   }
   me.x=clamp(me.x,-W/2+.4,W/2-.4);me.z=clamp(me.z,-L-7.6,7.6);
+  run+=dt;if(me.mode==='ground'&&me.on===near&&pool.drained&&me.z>5.4&&Math.abs(me.x)<1.7)return win();
+  if(mon.crawl)return crawlStep(dt);
   // monster: circles while you are dry, closes in on a timer while you are wet
   const wet=me.mode==='swim'||me.mode==='hang';
   const need=lerp(lev.rush[0],lev.rush[1],progress());
   mon.threat=clamp(mon.threat+(wet?dt/need:-dt/T.calmDown),0,1);
   // stand still and it surfaces in front of you; once per level the lights die and it is there when they return
-  me.idle=me.mode==='ground'&&me.on!==near&&me.on!==far&&Math.hypot(me.vx,me.vz)<.5?me.idle+dt:0;
+  me.idle=me.mode==='ground'&&me.on!==near&&(me.on!==far||pool.near)&&Math.hypot(me.vx,me.vz)<.5?me.idle+dt:0;
   if(!mon.did&&progress()>.45&&me.mode==='ground'&&lv>0){mon.did=1;mon.dark=1.7;hit('power')}
   if(mon.dark>0){mon.dark-=dt;if(mon.dark<=0){mon.hold=2.4;hit('moan')}}
   mon.hold=Math.max(0,(mon.hold||0)-dt);
@@ -237,10 +272,8 @@ function step(dt){
   if(ml>.02){const t=1-Math.exp(-6*dt);mon.hx=lerp(mon.hx,mvx/ml,t);mon.hz=lerp(mon.hz,mvz/ml,t)}
   const mk=1-Math.exp(-9*dt);mon.x=lerp(mon.x,nx,mk);mon.z=lerp(mon.z,nz,mk);
   const under=plats.some(p=>inside(p,mon.x,mon.z,1.05)),deep=th>.85?0:under?1:0;
-  mon.y=lerp(mon.y,lerp(lerp(-1.25+Math.max(0,Math.sin(time*.6))*.75,.06,st),.12,th)-deep*1.7,1-Math.exp(-(under?14:5)*dt));
-  run+=dt;
+  mon.y=lerp(mon.y,pool.wl+lerp(lerp(-1.25+Math.max(0,Math.sin(time*.6))*.75,.06,st),.12,th)-deep*1.7,1-Math.exp(-(under?14:5)*dt));
   if(wet&&th>=1){mode='eat';eatT=0;deaths++;hit('bite')}
-  else if(me.mode==='ground'&&me.on===far&&me.z<-L-5.6&&Math.abs(me.x)<1.6)win();
 }
 function outward(p,hx,hz){
   const a=p.w/2-Math.abs(hx),b=p.d/2-Math.abs(hz);
@@ -278,12 +311,16 @@ function tone(f,to,dur,vol,type='sine',at=0){
   g.gain.setValueAtTime(.0008,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);g.connect(out);g.connect(rev);o.start(t);o.stop(t+dur);
 }
 Object.assign(sfx,{
-  step:p=>puff(p.type==='sink'?1500:700,.07,.13),
+  step:p=>{puff(p.type==='sink'?1500:700,.07,.13);if(p.type==='floor')puff(1500,.16,.2,'bandpass',600)},
   land:p=>{puff(p.type==='float'?300:900,.16,.35);tone(p.type==='sink'?190:110,p.type==='sink'?150:50,p.type==='sink'?.5:.16,.22,p.type==='sink'?'triangle':'sine')},
   jump:()=>puff(500,.12,.12,'bandpass',900),
   splash:()=>{puff(2600,1.1,.8,'lowpass',240);puff(500,.5,.6)},
   stroke:()=>puff(1500,.45,.4,'bandpass',400),
   grab:()=>{puff(900,.09,.5);tone(140,70,.12,.3)},
+  squeak:v=>{for(let i=0;i<3;i++)tone(520+Math.random()*260-(v.master?200:0),430,.13,.1,'sawtooth',i*.11);puff(700,.3,.18,'bandpass',420)},
+  drain:big=>{tone(big?70:95,big?24:40,big?3.4:1.4,.7);puff(big?900:600,big?5.5:1.8,big?.8:.5,'lowpass',110);if(big)for(let i=0;i<16;i++)tone(120+Math.random()*160,60,.28,.16,'sine',.5+i*.32)},
+  slap:()=>{const d=Math.hypot(mon.x-me.x,mon.z-me.z),v=clamp(1.3-d/22,.08,1);puff(900,.16,.75*v,'lowpass',160);tone(78,34,.2,.8*v)},
+  rung:()=>tone(620,540,.09,.12,'triangle'),wade:()=>puff(1400,.35,.35,'bandpass',500),
   climb:()=>puff(1800,.5,.3,'bandpass',500),
   groan:()=>{tone(120,72,1.3,.14,'sawtooth');tone(311,240,1.1,.05,'triangle')},
   bite:()=>{scream(.34,1.05);puff(3200,.9,.9,'lowpass',300,1,.32);puff(3000,.14,1,'lowpass',400,1,1.12);tone(70,26,.6,1,'square',1.12)},
@@ -363,25 +400,39 @@ function world(){
   for(let i=0;i<LEN/5;i++)box(W,.5,.3,lam({color:0x1b2824}),0,H-.3,6-i*5);
   for(let i=0;i<NL;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(6,.12,.5),new THREE.MeshBasicMaterial({color:0xe6fff4}));m.position.set(0,H-.75,lampZ(i));scene.add(m);lamps.push(m)}
   // exit
-  const door=new THREE.Mesh(new THREE.PlaneGeometry(2.4,3.6),new THREE.MeshBasicMaterial({color:0xf4fffb,fog:false}));door.position.set(0,2.4,-L-7.95);scene.add(door);
-  const ex=sign('EXIT','#fff','#d9281c',1.8,.6);ex.position.set(0,4.7,-L-7.9);ex.material.fog=false;scene.add(ex);
-  const dl=new THREE.PointLight(0xe8fff6,2.2,24,1.4);dl.position.set(0,2.6,-L-6);scene.add(dl);
+  const door=doorM=new THREE.Mesh(new THREE.PlaneGeometry(2.4,3.6),new THREE.MeshBasicMaterial({color:0x16211e,fog:false}));door.position.set(0,2.4,7.95);door.rotation.y=Math.PI;scene.add(door);
+  const ex=sign('EXIT','#fff','#d9281c',1.8,.6);ex.position.set(0,4.7,7.9);ex.rotation.y=Math.PI;ex.material.fog=false;scene.add(ex);
+  const dl=doorL=new THREE.PointLight(0xe8fff6,.35,26,1.4);dl.position.set(0,2.6,6);{const q=new THREE.PointLight(0xff8a6a,1.1,18,1.4);q.position.set(0,3,-L-3);scene.add(q)}scene.add(dl);
   // platforms
   const mats={tile:lam({map:tex('t',()=>tileTex([176,196,186],'#3b4d46',5,[.5,.5]))}),float:lam({color:0xc4472f,shininess:50}),stripe:lam({color:0xe2dccb}),sink:lam({color:0x8a5a35,shininess:40}),rib:lam({color:0x4a3222}),blue:lam({color:0x2466a8}),shore:lam({map:tex('s',()=>tileTex([140,165,154],'#33463f',8,[7,2]))})};
   for(const p of plats){
     const g=new THREE.Group(),b=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o)};
-    if(p.type==='shore'){b(p.w,4,p.d,mats.shore,0,-2,0);b(p.w,.02,.35,mats.float,0,.01,p===near?-p.d/2+.2:p.d/2-.2)}
-    if(p.type==='tile'||p.type==='crack'){b(p.w,1.5,p.d,mats.tile,0,-.75,0);b(p.w+.12,.14,p.d+.12,mats.stripe,0,-.075,0)}
+    if(p.type==='shore'){b(p.w,4.4,p.d,mats.shore,0,-2.2,0);b(p.w,.02,.35,mats.float,0,.01,p===near?-p.d/2+.2:p.d/2-.2)}
+    if(p.type==='tile'||p.type==='crack'){const h=p.type==='tile'?4.4:.7;b(p.w,h,p.d,mats.tile,0,-h/2,0);if(p.type==='crack')for(const q of[-1,1])for(const e of[-1,1])b(.05,11,.05,mats.rib,q*(p.w/2-.1),5.4,e*(p.d/2-.1));b(p.w+.12,.14,p.d+.12,mats.stripe,0,-.075,0)}
     if(p.type==='crack')for(const [x,z,a,l] of[[0,0,.5,.95],[.2,-.2,-.9,.6],[-.25,.2,1.4,.6],[.1,.3,2.4,.45]]){const o=new THREE.Mesh(new THREE.BoxGeometry(.07,.03,p.d*l),new THREE.MeshBasicMaterial({color:0x030605}));o.position.set(x*p.w,.004,z*p.d);o.rotation.y=a;g.add(o)}
-    if(p.type==='slide'){b(p.w,.3,p.d,mats.stripe,0,-.15,0);b(p.w+.1,.12,p.d+.1,mats.blue,0,-.25,0);for(const q of[-1,1])b(.5,.02,.12,mats.blue,q*p.w*.28,.012,0)}
+    if(p.type==='slide'){for(const q of[-1,1])b(.05,11,.05,mats.rib,q*(p.w/2-.1),5.4,0);b(p.w,.3,p.d,mats.stripe,0,-.15,0);b(p.w+.1,.12,p.d+.1,mats.blue,0,-.25,0);for(const q of[-1,1])b(.5,.02,.12,mats.blue,q*p.w*.28,.012,0)}
     if(p.type==='float'){b(p.w,.34,p.d,mats.float,0,-.17,0);for(const s of[-1,1])b(.22,.36,p.d+.02,mats.stripe,s*p.w*.3,-.17,0)}
     if(p.type==='sink'){b(p.w,.16,p.d,mats.sink,0,-.08,0);for(let i=-2;i<=2;i++)b(.07,.05,p.d,mats.rib,i*p.w*.2,.012,0);for(const s of[-1,1]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,p.d*.94,12),mats.rib);c.rotation.x=Math.PI/2;c.position.set(s*p.w*.3,-.45,0);g.add(c)}}
     g.position.set(p.x,p.y,p.z);scene.add(g);meshes.push([p,g]);
   }
-  buildWater();buildMonster();
+  props(lam,mats);buildWater();buildMonster();
   const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(150*3).fill(-50),3));
   const dc=document.createElement('canvas');dc.width=dc.height=32;const dx=dc.getContext('2d'),dq=dx.createRadialGradient(16,16,2,16,16,16);dq.addColorStop(0,'#fff');dq.addColorStop(1,'#fff0');dx.fillStyle=dq;dx.fillRect(0,0,32,32);
   drops=new THREE.Points(dg,new THREE.PointsMaterial({color:0xb7d9cd,size:.08,map:new THREE.CanvasTexture(dc),transparent:true,opacity:.8,depthWrite:false}));drops.frustumCulled=false;scene.add(drops);for(let i=0;i<150;i++)dropV.push([0,0,0]);
+}
+let wheels=[],doorM,doorL,ladL=[],arms=[];
+function props(lam,mats){
+  wheels=[];ladL=[];const S=(c,x,y,z,s,p=scene)=>{const o=new THREE.Sprite(new THREE.SpriteMaterial({map:texs.glow,color:c,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false}));o.position.set(x,y,z);o.scale.set(s,s,1);p.add(o);return o};
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(W,L),lam({map:tex('f',()=>tileTex([120,142,134],'#28382f',12,[7,Math.max(8,Math.round(L/4))])),shininess:60,specular:0x334a42}));fl.rotation.x=-Math.PI/2;fl.position.set(0,FL,-L/2);scene.add(fl);
+  for(const x of[-10,-5,0,5,10]){const l=new THREE.Mesh(new THREE.PlaneGeometry(.35,L-2),new THREE.MeshBasicMaterial({color:0x10312c}));l.rotation.x=-Math.PI/2;l.position.set(x,FL+.01,-L/2);scene.add(l)}
+  for(const v of pool.valves){const g=new THREE.Group(),m=(a,k,x,y,z)=>{const o=new THREE.Mesh(a,k);o.position.set(x,y,z);g.add(o);return o},R=v.master?.62:.36,pipe=lam({color:0x55685f}),red=lam({color:0xc8311f,shininess:60});m(new THREE.CylinderGeometry(.11,.13,v.master?1.35:1,12),pipe,0,v.master?.67:.5,0);const w=new THREE.Group();w.position.set(0,v.master?1.45:1.08,0);w.rotation.x=v.master?.0:-.5;g.add(w);const t=new THREE.Mesh(new THREE.TorusGeometry(R,R*.13,10,28),red);w.add(t);for(let i=0;i<3;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(R*2,.05,.05),red);s.rotation.z=i*Math.PI/3;w.add(s)}g.position.set(v.x,v.p.y,v.z);if(!v.master)g.rotation.y=v.x>v.p.x?-Math.PI/2:Math.PI/2;scene.add(g);wheels.push({v,w,s:S(0xff4a30,v.x,v.p.y+(v.master?1.45:1.1),v.z,v.master?2.6:1.7)})}
+  for(const x of LADDERS){const k=lam({color:0x9fb0a8,shininess:70});for(const s of[-1,1]){const o=new THREE.Mesh(new THREE.BoxGeometry(.07,4.9,.07),k);o.position.set(x+s*.32,-1.2,-.12);scene.add(o)}for(let i=0;i<12;i++){const o=new THREE.Mesh(new THREE.BoxGeometry(.6,.05,.05),k);o.position.set(x,FL+.3+i*.36,-.12);scene.add(o)}ladL.push(S(0x6dffb0,x,-1.2,-.35,2.6))}
+  arms=[];const sk=lam({color:0x8ba39a,shininess:60});for(const s of[-1,1]){const g=new THREE.Group(),a=new THREE.Mesh(new THREE.CylinderGeometry(.13,.09,1.25,9),sk),f=new THREE.Group(),b=new THREE.Mesh(new THREE.CylinderGeometry(.09,.06,1.25,9),sk);a.position.y=-.62;g.add(a);f.position.y=-1.25;b.position.y=-.62;f.add(b);g.add(f);for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.035,.5,6),sk);c.position.set((i-1.5)*.07,-1.4,.12);c.rotation.x=Math.PI-.7;f.add(c)}g.f=f;g.s=s;scene.add(g);arms.push(g)}
+}
+function drawProps(){
+  for(const {v,w,s} of wheels){w.rotation.z=-v.work*2.6;s.material.color.setHex(v.on?0x4dff8a:v.master&&pool.left>0?0x5a2018:0xff4a30);s.material.opacity=v.on?.35:.55+.3*Math.sin(time*3.4)}
+  const o=pool.drained;doorM.material.color.setHex(o?0xf4fffb:0x16211e);doorL.intensity=o?1.5:.35;ladL.forEach(l=>l.material.opacity=o?.55+.35*Math.sin(time*5):0);water.position.y=Math.max(pool.wl,FL+.13);
+  arms.forEach(g=>{g.visible=!!mon.crawl&&mode!=='eat';if(!g.visible)return;const a=Math.atan2(mon.hx,mon.hz),p=Math.sin(mon.ct*4.2+(g.s>0?Math.PI:0));g.position.set(mon.x+Math.cos(a)*g.s*.55,mon.y-.25,mon.z-Math.sin(a)*g.s*.55);g.rotation.set(-1.15-p*.55,a,g.s*.5,'YXZ');g.f.rotation.x=.75+p*.5});
 }
 function buildWater(){
   const u={t:{value:0},mon:{value:new THREE.Vector4()},spl:{value:new THREE.Vector3(0,99,9)},lamp:{value:power},len:{value:L},span:{value:span},base:{value:new THREE.Vector3(...lev.water)},tint:{value:new THREE.Color(lev.light)},fogc:{value:new THREE.Color(lev.fog)}};
@@ -400,7 +451,7 @@ function buildWater(){
     vec3 r=reflect(v,n);r.y=abs(r.y)+.001;vec3 c=base*(1.+h*4.);vec3 k=vec3(0);
     float a=(${(H-.8).toFixed(1)}-w.y)/r.y;vec2 q=w.xz+r.xz*a;
     for(int i=0;i<${NL};i++){float z=2.-float(i)*span;k+=tint*lamp[i]*(box(q,vec2(0.,z),vec2(3.,.3),.5)*1.1+.05*exp(-length((q-vec2(0.,z))*vec2(.25,.4))));}
-    if(r.z<0.){float b=(-len-8.-w.z)/r.z;vec2 d=w.xy+r.xy*b;k+=vec3(.95,1.,.98)*box(d,vec2(0.,2.4),vec2(1.2,1.8),.6)*1.3+vec3(.9,.1,.07)*box(d,vec2(0.,4.7),vec2(.9,.3),.5);}
+    if(r.z>0.){float b=(8.-w.z)/r.z;vec2 d=w.xy+r.xy*b;k+=vec3(.95,1.,.98)*box(d,vec2(0.,2.4),vec2(1.2,1.8),.6)*(w.y<-2.?1.3:.06)+vec3(.9,.1,.07)*box(d,vec2(0.,4.7),vec2(.9,.3),.5);}
     float sd=(sign(r.x)*${W/2}.-w.x)/(abs(r.x)<1e-4?1e-4:r.x);vec3 g=w+r*sd;float wz=abs(mod(g.z-4.+3.5,7.)-3.5);k+=vec3(.10,.26,.27)*step(0.,sd)*smoothstep(1.7,1.1,wz)*smoothstep(4.,4.6,g.y)*smoothstep(8.8,8.2,g.y);
     float f=.04+.96*pow(1.-max(dot(-v,n),0.),4.);
     c+=k*(f*.85+.05);float dm=length(p-mon.xy);c+=vec3(.42,.55,.50)*smoothstep(.055,.12,abs(h-.075))*exp(-dm*.9)*mon.z*.5;
@@ -423,7 +474,7 @@ function buildMonster(){
 }
 function bend(hx,hy,hz){
   const st=BL/COLS;spine[0].set(hx,hy,hz);
-  for(let i=1;i<=COLS;i++){const p=spine[i],q=spine[i-1];p.y=lerp(p.y,-1.15,.06);let dx=p.x-q.x,dy=p.y-q.y,dz=p.z-q.z;const d=Math.hypot(dx,dy,dz)||1;p.set(q.x+dx/d*st,q.y+dy/d*st,q.z+dz/d*st)}
+  for(let i=1;i<=COLS;i++){const p=spine[i],q=spine[i-1];p.y=lerp(p.y,mon.crawl?FL+.55:pool.wl-1.15,.06);let dx=p.x-q.x,dy=p.y-q.y,dz=p.z-q.z;const d=Math.hypot(dx,dy,dz)||1;p.set(q.x+dx/d*st,q.y+dy/d*st,q.z+dz/d*st)}
   const a=body.geometry.attributes.position,n=(COLS+1)*(ROWS+1),HH=BL/.88*.4297;
   for(let c=0;c<=COLS;c++){
     const p=spine[c],q=spine[Math.min(COLS,c+1)],o=spine[Math.max(0,c-1)];let tx=q.x-o.x,tz=q.z-o.z;const l=Math.hypot(tx,tz)||1,sx=-tz/l,sz=tx/l,u=c/COLS;
@@ -433,7 +484,7 @@ function bend(hx,hy,hz){
   a.needsUpdate=true;
 }
 function size(){const w=innerWidth,h=innerHeight;R3.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?88:75;cam.updateProjectionMatrix()}
-function spray(x,z,n,p){const a=drops.geometry.attributes.position;for(let k=0;k<n;k++){const i=Math.random()*150|0;a.setXYZ(i,x+(Math.random()-.5)*.6,.05,z+(Math.random()-.5)*.6);dropV[i]=[(Math.random()-.5)*p,Math.random()*p,(Math.random()-.5)*p]}}
+function spray(x,z,n,p){const a=drops.geometry.attributes.position;for(let k=0;k<n;k++){const i=Math.random()*150|0;a.setXYZ(i,x+(Math.random()-.5)*.6,water.position.y+.05,z+(Math.random()-.5)*.6);dropV[i]=[(Math.random()-.5)*p,Math.random()*p,(Math.random()-.5)*p]}}
 fx.splash=()=>{water&&water.material.uniforms.spl.value.set(me.x,me.z,0);drops&&spray(me.x,me.z,90,6)};
 fx.stroke=()=>drops&&spray(me.x,me.z,25,3);
 fx.bite=()=>drops&&spray(me.x,me.z,140,8);
@@ -443,17 +494,17 @@ function draw(dt){
   // camera
   let y=me.y+EYE-me.dip,roll=0;const moving=me.mode==='ground'?Math.hypot(me.vx,me.vz)/T.run:0;
   if(!calm)y+=Math.sin(me.step/2.1*Math.PI*2)*.035*moving;
-  const th=mode==='play'?mon.threat:0;
-  cam.position.set(me.x,Math.max(y,.16),me.z);cam.rotation.set(me.pitch,me.yaw,0);
+  const th=mode==='play'?mon.threat:0,by=mon.crawl?me.y+.95:pool.wl;drawProps();
+  cam.position.set(me.x,Math.max(y,water.position.y+.16),me.z);cam.rotation.set(me.pitch,me.yaw,0);
   if(mode==='menu'){cam.position.set(Math.sin(time*.12)*1.5,2.3,3);cam.rotation.set(-.07,Math.sin(time*.09)*.06,0)}
   if(!calm&&th>.4){const s=(th-.4)*.035;cam.rotation.x+=(Math.random()-.5)*s;cam.rotation.y+=(Math.random()-.5)*s}
   // monster
-  let fx0=mon.x,fy=mon.y,fz=mon.z,open=th>.5,scale=1,lit=lerp(.5,.95,Math.max(th,mon.stare));
+  let fx0=mon.x,fy=mon.y,fz=mon.z,open=th>(mon.crawl?.78:.5),scale=1,lit=lerp(.5,.95,Math.max(th,mon.stare));
   if(mode==='eat'){
     // a held breath: it is simply there, looking at you. Then it opens.
     const dx=-Math.sin(me.yaw),dz=-Math.cos(me.yaw),u=clamp((eatT-.34)/.62,0,1),e=u*u;let d=lerp(2.5,1.2,e);
-    open=eatT>.34;lit=open?1.25:.8;scale=open?1+e*.12:1;me.pitch=lerp(me.pitch,.02,1-Math.exp(-14*dt));cam.rotation.x=me.pitch;cam.position.y=lerp(cam.position.y,.62,1);
-    fx0=me.x+dx*d;fz=me.z+dz*d;fy=lerp(.28,.74,Math.min(1,u*3));
+    open=eatT>.34;lit=open?1.25:.8;scale=open?1+e*.12:1;me.pitch=lerp(me.pitch,.02,1-Math.exp(-14*dt));cam.rotation.x=me.pitch;cam.position.y=by+.62;
+    fx0=me.x+dx*d;fz=me.z+dz*d;fy=by+lerp(.28,.74,Math.min(1,u*3));
     if(!calm&&open){cam.rotation.z=Math.sin(eatT*31)*.045*(1-u*.4);cam.position.x+=(Math.random()-.5)*.05;fx0+=(Math.random()-.5)*.04;fy+=(Math.random()-.5)*.04}
   }
   const yaw=Math.atan2(cam.position.x-fx0,cam.position.z-fz),far0=Math.hypot(cam.position.x-fx0,cam.position.z-fz);
@@ -470,7 +521,7 @@ function draw(dt){
   const c0=clamp(Math.round((2-cam.position.z)/span),1,NL-3);pts.forEach((p,k)=>{const i=c0-1+k;p.position.z=lampZ(i);p.intensity=power[i]*1.15*lev.dim});
   const u=water.material.uniforms;u.t.value=time;u.mon.value.set(fx0,fz,.22+Math.max(th,mon.stare*.35)*.9+(mode==='eat'?.6:0),0);u.spl.value.z+=dt;
   if(mode==='play'&&th>.25&&Math.random()<th*.5)spray(mon.x,mon.z,3,1.5+th*2);
-  const a=drops.geometry.attributes.position;for(let i=0;i<150;i++){const v=dropV[i];if(a.getY(i)<-1)continue;v[1]-=12*dt;a.setXYZ(i,a.getX(i)+v[0]*dt,a.getY(i)+v[1]*dt,a.getZ(i)+v[2]*dt);if(a.getY(i)<-.1)a.setY(i,-50)}a.needsUpdate=true;
+  const a=drops.geometry.attributes.position;for(let i=0;i<150;i++){const v=dropV[i];if(a.getY(i)<-20)continue;v[1]-=12*dt;a.setXYZ(i,a.getX(i)+v[0]*dt,a.getY(i)+v[1]*dt,a.getZ(i)+v[2]*dt);if(a.getY(i)<water.position.y-.1)a.setY(i,-50)}a.needsUpdate=true;
   $('fear').style.opacity=mode==='eat'?.25:th*.9;$('black').style.opacity=mode==='eat'?(eatT>1.12?1:0):mode==='dead'?1:0;
   R3.render(scene,cam);
 }
@@ -486,14 +537,13 @@ function start(){
 function pause(){if(mode!=='play')return;mode='pause';release();menu('Paused','It is still circling.','Keep going',true)}
 function dead(){
   mode='dead';release();if(document.pointerLockElement)document.exitPointerLock();
-  const m=Math.max(0,Math.round(L+me.z));
-  menu('It got you',`${lev.name}. You were ${m} m from the far side. In the water, jump once to grab an edge and again to climb out. The route changes every time.`,'Try again',false);levels();
+  menu('It got you',`${lev.name}. ${mon.crawl?`You were ${Math.max(1,Math.round(-me.z))} m from the ladders. Weave between the columns: it has to go around them.`:`${pool.valves.filter(v=>v.on).length} of ${pool.valves.length} valves open. In the water, jump once to grab an edge and again to climb out.`} The route changes every time.`,'Try again',false);levels();
 }
 function win(){
   mode='won';release();hit('win');const old=save.best[lv],rec=!old||run<old;if(rec)save.best[lv]=+run.toFixed(1);save.open=Math.max(save.open,lv+1);keep();
   if(document.pointerLockElement)document.exitPointerLock();
   const nx=levelAt(lv+1).name,t=`${lev.name} done in ${clock(run)}${rec?', your best so far':`. Your best is ${clock(old)}`}. You fell in ${falls===1?'once':falls+' times'}.`;
-  menu(lv===4?'You got out':'You made it across',lv===4?t+' There is more pool past that door, if you want it.':t,'Next: '+nx,false);levels();
+  menu(lv===4?'You got out':'Pool drained',lv===4?t+' There is more pool past that door, if you want it.':t,'Next: '+nx,false);levels();
 }
 function levels(){
   $('levels').innerHTML='';const n=Math.max(LEVELS.length,save.open+1);
@@ -503,9 +553,11 @@ const saying={swim:touch?'Jump to grab the edge':'Space: grab the edge',far:touc
 let said='',leftTxt='';
 function hud(){
   let s='';if(me.mode==='swim')s=nearest().d<T.lungeReach?saying.swim:saying.far;else if(me.mode==='hang')s=saying.hang;
-  else if(run<3)s=`Level ${lv+1}: ${lev.name}`;else if(run<7&&lv===0&&!deaths)s=drag?'Drag to look around':'Do not touch the water';
+  else if(run<3)s=`Level ${lv+1}: ${lev.name}`;else if(pool.near)s=pool.near.master&&pool.left>0?`${pool.left} more ${pool.left===1?'valve':'valves'} first`:touch?'Hold Turn':'Hold E: turn the valve';
+  else if(mon.crawl)s=mon.ct<4?'It’s still coming. Run!':'';else if(pool.to<-2)s='The pool is emptying. Get back to the door!';
+  else if(run<8&&lv===0&&!deaths)s=drag?'Drag to look around':'Open the valves with the red lights';
   if(s!==said)$('say').textContent=said=s;
-  const l=`${Math.max(0,Math.round(L+me.z))} m to go`;if(l!==leftTxt)$('left').textContent=leftTxt=l;
+  const n=pool.valves.filter(v=>v.on).length,l=pool.to<-2?`${Math.max(0,Math.round(6-me.z))} m to the door`:pool.left?`Valves ${n} of ${pool.valves.length}`:'Turn the big wheel on the far side';$('turn').hidden=!pool.near;$('bar').hidden=!(pool.near&&pool.near.work>0);if(pool.near)$('bar').firstElementChild.style.width=pool.near.work/(pool.near.master?2.8:TURN)*100+'%';if(l!==leftTxt)$('left').textContent=leftTxt=l;
 }
 
 /* ---------- controls ---------- */
@@ -535,10 +587,10 @@ cv.addEventListener('pointerdown',e=>{
 function moveStick(e){const b=$('stick').getBoundingClientRect(),x=(e.clientX-b.left-b.width/2)/50,y=(e.clientY-b.top-b.height/2)/50,n=Math.max(1,Math.hypot(x,y));stick.x=x/n;stick.y=y/n;$('nub').style.transform=`translate(${stick.x*36}px,${stick.y*36}px)`}
 cv.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e);else if(e.pointerId===dragId&&!locked){look(e.clientX-px,e.clientY-py,.0055);px=e.clientX;py=e.clientY}});
 for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(e.pointerId===stickId){stickId=null;stick.x=stick.y=0;$('nub').style.transform=''}if(e.pointerId===dragId)dragId=null});
-$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jumpNow()});
+$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jumpNow()});$('turn').addEventListener('pointerdown',e=>{e.preventDefault();keys.Turn=1});for(const t of['pointerup','pointercancel','pointerleave'])$('turn').addEventListener(t,()=>{keys.Turn=0});
 $('play').addEventListener('click',start);
 $('mute').addEventListener('click',()=>{muted=!muted;if(ac)out.gain.setTargetAtTime(muted?0:.8,ac.currentTime,.02);$('mute').textContent=muted?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',muted);$('mute').blur()});
-$('keys').innerHTML=(touch?[['Left thumb','move'],['Right thumb','look'],['Jump','jump, grab an edge, climb out']]:[['W A S D','move'],['Mouse','look (arrows left and right also turn)'],['Space','jump, grab an edge, climb out'],['Esc','pause'],['M','sound']]).map(k=>`<dt>${k[0]}</dt><dd>${k[1]}</dd>`).join('');
+$('keys').innerHTML=(touch?[['Left thumb','move'],['Right thumb','look'],['Jump','jump, grab an edge, climb out'],['Turn','hold it to open a valve']]:[['W A S D','move'],['Mouse','look (arrows left and right also turn)'],['Space','jump, grab an edge, climb out'],['E','hold to open a valve'],['Esc','pause'],['M','sound']]).map(k=>`<dt>${k[0]}</dt><dd>${k[1]}</dd>`).join('');
 
 /* ---------- loop ---------- */
 let slow=0,frames=0;
@@ -570,7 +622,7 @@ function boot(d){
   let left=3;const done=()=>{$('play').textContent=`Loading ${3-left} of 3`;if(left)return;try{build();lv=Math.min(save.open,LEVELS.length-1);if(lv)reset();$('play').disabled=false;$('play').textContent='Start';levels();requestAnimationFrame(frame)}catch(e){fail(e)}};
   for(const [k,u] of[['open','face-open.webp'],['shut','face-shut.webp'],['body','body.webp']])new THREE.TextureLoader().load(u,t=>{t.anisotropy=4;texs[k]=t;left--;done()},undefined,()=>fail(u+' did not load'));
 }
-window.deepEnd={me,mon,plats,T,keys,step,reset,gapOf,jumpNow,save,LEVELS,levelAt,get main(){return main},get L(){return L},get lv(){return lv},set lv(v){lv=v},get mode(){return mode},set mode(v){mode=v},get eatT(){return eatT}};
+window.deepEnd={pool,floorP,LADDERS,me,mon,plats,T,keys,step,reset,gapOf,jumpNow,save,LEVELS,levelAt,get main(){return main},get L(){return L},get lv(){return lv},set lv(v){lv=v},get mode(){return mode},set mode(v){mode=v},get eatT(){return eatT}};
 window.claude?.hot?.snapshot?.(()=>({save}));
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
 }
