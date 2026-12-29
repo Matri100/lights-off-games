@@ -48,6 +48,10 @@ function make(SH,R=Math.random){
       v.dx=v.x-ox;v.dy=v.y-oy;v.dz=v.z-oz;v.vx=v.dx/dt;v.vy=v.dy/dt;v.vz=v.dz/dt;const tr=f?clamp(-v.vx*.018,-.1,.1):0,old=v.tr;v.tr=lerp(v.tr,tr,1-Math.exp(-4*dt));
     }
     if(p.on&&p.on.kind==='fighter'&&p.on.state!=='burn'&&p.since>7)ignite(p.on);
+    { // the warship comes after you and pulls up alongside. other planes make room for it
+      const b=S.boss,o=p.on||p.last;if(b&&b.state!=='gone'){
+        if(o&&o!==b){const q=b.bx<o.bx?-1:1,gx=o.bx+q*((o.w+b.w)/2+11),gz=o.bz-b.d*.12,gy=o.by-9,m=Math.hypot(gx-b.bx,gz-b.bz),s=Math.min(m,7.5*dt);if(m>1){b.bx+=(gx-b.bx)/m*s;b.bz+=(gz-b.bz)/m*s}b.by+=clamp(gy-b.by,-3*dt,3*dt)}
+        for(const v of S.V)if(v!==b&&v!==o&&v.state!=='fall'&&Math.abs(v.bx-b.bx)<(v.w+b.w)/2+5&&Math.abs(v.bz-b.bz)<(v.d+b.d)/2+5&&Math.abs(v.by-b.by)<26)v.bx+=(v.bx<b.bx?-1:1)*13*dt}}
     S.V=S.V.filter(v=>v.state!=='gone');
     // always somewhere to go
     const o=p.on||p.last,live=S.V.filter(v=>v.state==='in'||v.state==='hold'),others=live.filter(v=>v!==o&&v!==S.boss);
