@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Outpost Nine</title>
+<meta name="description" content="One night alone at an Arctic station, not enough power, and someone outside in a dead man’s parka. A first-person horror game in your browser.">
+<meta property="og:title" content="Outpost Nine">
+<meta property="og:description" content="One night alone at an Arctic station, not enough power, and someone outside in a dead man’s parka. A first-person horror game in your browser.">
+<meta property="og:image" content="__ORIGIN__/art/outpost-nine.jpg">
+<style>.home{color:inherit;display:inline-flex;align-items:center;min-height:50px;padding:0 6px;font-weight:700}</style>
+<meta name="claude:search" content="A first-person 3D horror survival game set during one night shift in an Arctic station. The player sits in the control room and shares limited generator power between heat, floodlights, cameras, door locks and the radio, while something wearing a missing colleague's orange parka tries the doors and the window until morning. Also a security camera game or a resource management horror game.">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070b10;--ink:#eaf1f4;--dim:#a5b5be;--on:#ff8a3c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 "Chakra Petch",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+h1{font:700 clamp(44px,9vw,84px)/.95 "Chakra Petch",system-ui,sans-serif;margin:0 0 14px}
+p{margin:0 0 18px;max-width:50ch}
+button{font:700 18px/1 "Chakra Petch",system-ui,sans-serif;min-height:50px;padding:0 24px;border:0;border-radius:4px;background:var(--ink);color:#0b1218;cursor:pointer}
+button:hover{background:#fff}button:focus-visible{outline:3px solid var(--on);outline-offset:3px}button:disabled{opacity:.6;cursor:default}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.menu{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;padding:clamp(20px,5vw,64px);background:linear-gradient(to top,#070b10f7 0,#070b10c4 52%,#070b1018 92%);overflow:auto}
+.menu>:first-child{margin-top:auto}#warn{color:var(--dim);font-size:15px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 16px;margin:0 0 22px;color:var(--dim);max-width:62ch}
+dt{color:var(--ink);font-weight:700}dd{margin:0}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#black,#frost,#fear{position:fixed;inset:0;pointer-events:none;opacity:0}
+#black{background:#000;z-index:4}#fear{z-index:2;background:radial-gradient(ellipse at center,#0000 45%,#000c 100%)}
+#frost{z-index:3;background:radial-gradient(ellipse at center,#0000 38%,#cfe6f270 78%,#eaf6fcd8 100%)}
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;text-shadow:0 1px 5px #000}
+#info{position:absolute;left:20px;top:12px;display:flex;flex-wrap:wrap;gap:2px 22px;align-items:baseline}
+#clock{font-size:36px;font-weight:700;font-variant-numeric:tabular-nums}#temp{font-size:24px;font-variant-numeric:tabular-nums}#temp.cold{color:#9fd8ff}
+#hint{position:absolute;left:20px;top:64px;right:20px;color:var(--ink);max-width:46ch}
+#say{position:absolute;left:16px;right:16px;bottom:200px;margin:auto;max-width:40em;text-align:center;font-size:20px;line-height:1.35}
+#deck{position:absolute;left:0;right:0;bottom:0;padding:10px 12px 14px;background:linear-gradient(to top,#070b10e6,#070b1000);pointer-events:auto}
+#power{display:flex;justify-content:center;align-items:center;gap:7px;margin-bottom:8px;color:var(--dim);font-size:15px}
+#power i{width:34px;height:11px;border-radius:2px;background:#ffffff26}#power i.on{background:var(--on)}#power i.gone{background:none;border:1px dashed #ffffff50}
+#sys,#cams{display:flex;justify-content:center;gap:8px;margin:auto;max-width:760px}
+#sys button{flex:1;min-height:62px;padding:6px 4px;background:#16202a;color:var(--dim);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:17px;border:2px solid #2a3843}
+#sys button.on{background:var(--on);color:#1a0d04;border-color:var(--on)}#sys button.ring{border-color:#fff;color:#fff;animation:ring .7s infinite alternate}#sys small{font-size:13px;font-weight:500}
+@keyframes ring{to{background:#6d3512}}
+#cams{margin-bottom:9px}#cams button{min-height:44px;padding:0 13px;font-size:15px;background:#0f1920d0;color:var(--dim)}#cams button.on{color:#0b1218;background:#9fd0b0}
+#mute{position:fixed;right:14px;top:12px;z-index:9;min-height:44px;font-size:15px;padding:0 14px;background:#16202ad0;color:var(--ink)}
+@media(max-width:560px){#sys{gap:5px}#sys button{font-size:12.5px;padding-left:2px;padding-right:2px}#cams{gap:4px}#cams button{padding:0 8px;font-size:13px}#say{font-size:18px}}
+</style>
+<canvas id="view" aria-label="First-person view of a control room in an Arctic station"></canvas>
+<div id="fear"></div><div id="frost"></div><div id="black"></div>
+<div id="hud" hidden>
+  <div id="info"><span id="clock">22:00</span><span id="temp"></span><span id="plane" hidden></span></div>
+  <div id="hint"></div><div id="say" role="status"></div>
+  <div id="deck"><div id="cams"></div><div id="power"><span>Power</span><i></i><i></i><i></i></div><div id="sys"></div></div>
+</div>
+<button id="mute" aria-pressed="false">Sound on</button>
+<main class="menu" id="menu">
+  <h1 id="head">Outpost Nine</h1>
+  <p id="text">One night alone in the Arctic. The generator can’t run everything at once, and somebody is outside in Jonas’s orange parka. Stay warm, answer the radio every hour, and last until six.</p>
+  <p id="warn">Best with headphones. Contains sudden, very loud scares.</p>
+  <dl id="keys"></dl>
+  <div class="row"><button id="play" disabled>Loading…</button><a class="home" href="/">All games</a></div>
+</main>
+<script src="/lib/three.min.js"></script>
+<script src="night.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

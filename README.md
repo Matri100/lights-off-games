@@ -1,6 +1,6 @@
 # Lights Off Games
 
-A small site for browser horror games: Deep End, Under the Bed and Zielona Linia.
+A small site for browser horror games: Deep End, Under the Bed, Zielona Linia and Outpost Nine.
 
 ## Put it on Railway from this folder
 

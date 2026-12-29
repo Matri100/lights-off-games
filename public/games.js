@@ -1,5 +1,8 @@
 // To add a game: put its folder next to deep-end and under-the-bed, its picture in /art, and a block here.
 const GAMES = [
+  { slug: 'outpost-nine', title: 'Outpost Nine', font: 'Chakra Petch', color: '#ff9a4a',
+    pitch: 'One night alone in the Arctic, and never enough power. Someone is outside in Jonas’s parka. Jonas is dead.',
+    facts: ['Survive from 22:00 to 06:00', 'Heat, lights, cameras, locks or radio', 'Loud jump scares'] },
   { slug: 'zielona-linia', title: 'Zielona Linia', font: 'Archivo Narrow', color: '#a4cf4e',
     pitch: 'Warsaw, after the last train. The matcha monster never runs. It is just always walking behind you.',
     facts: ['Metro maze, new every time', 'Polish voices, English subtitles', 'Loud jump scares'] },
