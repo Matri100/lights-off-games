@@ -86,13 +86,13 @@ void main(){
   float far_=smoothstep(56.,68.,length(wP-pp));sh=min(mix(sh,1.,far_),mix(1.,boxes(wP),max(far_,float(NUM_DIR_LIGHT_SHADOWS==0))));
   if(sh>.01&&dot(g,sd)>-.02)sh=min(sh,dune(wP+vec3(0.,.12,0.)+g*.1));
   float nl=max(dot(n,sd),0.),gl=max(dot(g,sd),0.);vec3 vd=normalize(cameraPosition-wP);
-  vec3 c=al*sc*(nl*.85+gl*.15)*sh;
+  float ex=mix(.80,.46,smoothstep(.2,.8,sd.y)*(1.-night));vec3 c=al*sc*ex*(nl*.85+gl*.15)*sh;
   c+=al*am*vec3(1.45,1.55,2.1)*(.55+.45*n.y);c+=al*sc*.055*(1.-n.y)*(.4+.6*sh); // light bounced between the dunes
   float rim=pow(1.-max(dot(vd,n),0.),4.);c+=sc*vec3(1.,.66,.38)*rim*pow(max(dot(-vd,sd),0.),2.)*.34*sh; // glow against the sun
   vec2 sp=floor(v*42.+ns(v*3.)*9.);float sk=hs(sp);c+=sc*step(.9925,sk)*pow(max(dot(reflect(-vd,normalize(n+vec3(hs(sp+3.)-.5,0.,hs(sp+7.)-.5)*.9)),sd),0.),26.)*exp(-d/17.)*5.*sh;
   for(int i=0;i<NUM_POINT_LIGHTS;i++){vec3 L=pointLights[i].position-(viewMatrix*vec4(wP,1.)).xyz;float l=length(L);c+=al*pointLights[i].color*pow(clamp(1.-l/90.,0.,1.),2.2)*.5;}
   // sand running over the surface
-  vec2 wd=vec2(.8,-.6);float st=ns(vec2(dot(v,wd)*.05-t*1.5,dot(v,vec2(.6,.8))*.55))*ns(vec2(dot(v,wd)*.13-t*3.1,dot(v,vec2(.6,.8))*1.3+4.));st=smoothstep(.34,.72,st)*(.16+.5*storm)*smoothstep(4.,18.,d)*(1.-smoothstep(140.,420.,d));c=mix(c,(al*1.25+.02)*(sc*sh*.75+am),st);
+  vec2 wd=vec2(.8,-.6);float st=ns(vec2(dot(v,wd)*.05-t*1.5,dot(v,vec2(.6,.8))*.55))*ns(vec2(dot(v,wd)*.13-t*3.1,dot(v,vec2(.6,.8))*1.3+4.));st=smoothstep(.34,.72,st)*(.16+.5*storm)*smoothstep(4.,18.,d)*(1.-smoothstep(140.,420.,d));c=mix(c,(al*1.25+.015)*(sc*ex*sh*.9+am),st);
   gl_FragColor=vec4(haze(c,wP),1.);}`});
   for(const k in U)m.uniforms[k]=U[k];land=new THREE.Mesh(g,m);land.frustumCulled=false;land.receiveShadow=true;scene.add(land)}
 function makeSky(){
@@ -177,7 +177,7 @@ function particles(){const g=new THREE.BufferGeometry();g.setAttribute('position
   pts=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{d:{value:tx.dot},m:{value:tx.smoke},px:{value:600}},vertexShader:'attribute vec4 c;attribute float s;varying vec4 k;uniform float px;void main(){k=c;vec4 v=modelViewMatrix*vec4(position,1.);if(s>.7)k*=smoothstep(1.,7.,-v.z);gl_PointSize=min(800.,s*px/max(.1,-v.z));gl_Position=s>0.?projectionMatrix*v:vec4(2.,2.,2.,1.);}',fragmentShader:'uniform sampler2D d,m;varying vec4 k;void main(){float a=k.a>0.?texture2D(m,gl_PointCoord).a*2.2:texture2D(d,gl_PointCoord).a;a=min(a,1.);gl_FragColor=vec4(k.rgb*a,k.a*a);}'}));pts.frustumCulled=false;pts.renderOrder=3;scene.add(pts)}
 function puff(x,y,z,vx,vy,vz,l,s0,s1,r,g,b,a=0,grav=0,drag=0){const q=pd[pi=(pi+1)%PN];Object.assign(q,{x,y,z,vx,vy,vz,l,m:l,s0,s1,r,g,b,a,grav,drag})}
 let lit=1; // how brightly loose sand shines here
-const sand=(x,y,z,vx,vy,vz,l,s0,s1,a=.4)=>{const k=lit;puff(x,y,z,vx,vy,vz,l,s0,s1,(U.sc.value.r*.30*k+U.am.value.r*.6)*a,(U.sc.value.g*.13*k+U.am.value.g*.36)*a,(U.sc.value.b*.05*k+U.am.value.b*.2)*a,a,1.5,1.4)};
+const sand=(x,y,z,vx,vy,vz,l,s0,s1,a=.4)=>{const k=lit*lerp(.85,.5,clamp((U.sd.value.y-.2)/.6,0,1)*(1-nk));puff(x,y,z,vx,vy,vz,l,s0,s1,(U.sc.value.r*.30*k+U.am.value.r*.6)*a,(U.sc.value.g*.13*k+U.am.value.g*.36)*a,(U.sc.value.b*.05*k+U.am.value.b*.2)*a,a,1.5,1.4)};
 const sparks=(x,y,z,n,c,v=13,s=.13)=>{for(let i=0;i<n;i++)puff(x,y,z,rnd(v),rnd(v)+v*.3,rnd(v),.25+Math.random()*.45,s,.02,...c,0,20)};
 function ring(x,y,z,c,s,l){const r=rings.find(r=>r.life<=0)||rings[0];r.visible=true;r.life=r.max=l;r.big=s;r.position.set(x,y,z);r.material.color.setRGB(...c)}
 function explode(x,y,z,k=1,c=[2.6,.9,.2]){for(let i=0;i<22*k;i++){const a=rnd(1),b=Math.random()*6.3,q=Math.sqrt(1-a*a),v=(6+Math.random()*13)*Math.sqrt(k),h=.6+Math.random()*.6;puff(x,y,z,Math.cos(b)*q*v,a*v,Math.sin(b)*q*v,.4+Math.random()*.5,1.2*Math.sqrt(k),(3+Math.random()*2.4)*Math.sqrt(k),c[0]*h,c[1]*h,c[2]*h,.5,-2,2.2)}for(let i=0;i<14*k;i++)puff(x+rnd(2*k),y+rnd(1.5*k),z+rnd(2*k),rnd(6*k),rnd(4)+4,rnd(6*k),1.2+Math.random()*1.5,2*k,(6+Math.random()*4)*Math.sqrt(k),.07,.05,.045,.6,-1.2,1.1);sparks(x,y,z,34*k,[c[0]*1.4,c[1]*1.4,c[2]*1.4],22,.16);ring(x,y,z,[c[0]*.6,c[1]*.6,c[2]*.6],14*k,.5);const l=booms.reduce((a,b)=>a.life<b.life?a:b);l.position.set(x,y+1,z);l.color.setRGB(c[0]/2.6,c[1]/2.6+.2,c[2]/2.6+.1);l.life=1;l.k=5*Math.min(2,k)}
