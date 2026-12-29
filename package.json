@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "node tools/neon-assets.mjs",
+    "build": "node tools/neon-assets.mjs && node tools/shadow-assets.mjs",
     "start": "node server.js"
   },
   "engines": {

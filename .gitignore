@@ -5,3 +5,6 @@ public/neon-freefall/shapes.json
 public/neon-freefall/sky.jpg
 public/neon-freefall/facade.jpg
 public/neon-freefall/ads.jpg
+public/long-shadow/*.glb
+public/long-shadow/plate.jpg
+public/long-shadow/metal.jpg
