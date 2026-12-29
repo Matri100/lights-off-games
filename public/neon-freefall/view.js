@@ -96,7 +96,7 @@ function makeFoe(e){
   return g}
 function event(S,k,v){
   const p=S.p;
-  if(k==='shot'){kick=Math.min(1.6,kick+(v.big?1.2:.55));fireK=1;muz.intensity=v.big?5:1.7;muz.color.set(v.big?0xffc060:0x7ff4ff);const m=trc.find(m=>m.life<=0)||trc[0];muzzle(A);B.set(v.x,v.y,v.z);const d=A.distanceTo(B);m.visible=true;m.life=m.max=v.big?.16:.085;const ds=Math.min(d*.5,1.6);A2.copy(A).lerp(B,ds/d);m.position.lerpVectors(A2,B,.5);m.lookAt(B);m.scale.set(v.big?.1:.022,v.big?.1:.022,d-ds);m.material.color.setRGB(...(v.big?[3,1.5,.25]:[.18,1.35,2.1]));puff(A.x,A.y,A.z,0,0,0,.045,v.big?1.5:.26,.08,...(v.big?[3,1.5,.3]:[.4,1.7,2.4]))}
+  if(k==='shot'){kick=Math.min(1.6,kick+(v.big?1.2:.55));fireK=1;muz.intensity=v.big?5:1.7;muz.color.set(v.big?0xffc060:0x7ff4ff);const m=trc.find(m=>m.life<=0)||trc[0];muzzle(A);B.set(v.x,v.y,v.z);const d=A.distanceTo(B);m.visible=true;m.life=m.max=v.big?.16:.085;const ds=Math.min(d*.5,1.6);A2.copy(A).lerp(B,ds/d);m.position.lerpVectors(A2,B,.5);m.lookAt(B);m.scale.set(v.big?.1:.022,v.big?.1:.022,d-ds);m.material.color.setRGB(...(v.big?[3,1.5,.25]:[.18,1.35,2.1]));puff(A.x,A.y,A.z,0,0,0,.045,v.big?1.5:.12,.05,...(v.big?[3,1.5,.3]:[.4,1.7,2.4]))}
   else if(k==='spark')sparks(v.x,v.y,v.z,v.k?5:9,v.k?[2.4,.4,.2]:[.4,1.5,2.3],7,.13);
   else if(k==='hit')sparks(v.x,v.y,v.z,v.head?16:8,v.head?[2.8,1.9,.3]:[2.5,.2,.35],8,.15);
   else if(k==='blast'){explode(v.x,v.y,v.z,.45);shake=Math.max(shake,.3)}
