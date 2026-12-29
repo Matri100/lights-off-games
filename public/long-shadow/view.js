@@ -100,7 +100,7 @@ function makeSky(){
   fragmentShader:`varying vec3 d;${LIB}
   void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec2 h=normalize(sd.xz+1e-4);float g=pow(max(dot(normalize(n.xz+1e-4),h),0.),5.);vec3 hz=mix(fa,fb,g);vec3 c=mix(hz,zen,1.-exp(-y*3.4));
   // a ringed world hangs over the horizon
-  vec3 P=normalize(vec3(-.62,.30,-.74)),X=normalize(cross(P,vec3(0.,1.,0.))),Y=cross(X,P);float R=.155;vec2 q=vec2(dot(n,X),dot(n,Y))/R;float fr=step(0.,dot(n,P)),rr=length(q);vec2 k=mat2(.93,-.37,.37,.93)*q;float ra=length(vec2(k.x,k.y/.24));
+  vec3 P=normalize(vec3(-.55,.44,-.71)),X=normalize(cross(P,vec3(0.,1.,0.))),Y=cross(X,P);float R=.155;vec2 q=vec2(dot(n,X),dot(n,Y))/R;float fr=step(0.,dot(n,P)),rr=length(q);vec2 k=mat2(.93,-.37,.37,.93)*q;float ra=length(vec2(k.x,k.y/.24));
   vec3 pn=vec3(q,sqrt(max(0.,1.-rr*rr)));vec3 pl=vec3(dot(sd,X),dot(sd,Y),-dot(sd,P)+.35);float lit=smoothstep(-.08,.75,dot(pn,normalize(pl)));vec3 pc=mix(vec3(.62,.44,.34),vec3(.85,.66,.50),ns(vec2(k.y*5.+ns(k*2.)*.7,3.)))*lit;float disc=fr*smoothstep(1.,.985,rr);
   float band=(.45+.55*ns(vec2(ra*17.,1.)))*smoothstep(1.32,1.38,ra)*smoothstep(2.15,2.05,ra)*(1.-.7*smoothstep(1.70,1.72,ra)*smoothstep(1.79,1.77,ra));float rs=fr*band*((k.y<0.)?1.:1.-disc);
   float vis=mix(.30,.95,night)*(1.-storm);c=mix(c,c*(1.-.35*night)+pc*mix(.62,.42,night),disc*vis);c+=vec3(.85,.68,.52)*rs*vis*mix(.42,.30,night);
@@ -234,10 +234,10 @@ function draw(S,raw,mode){
   R3.info.reset();comp.render()}
 /* the scarf: a chain of points in the wind */
 function cloth(p,dt){
-  const n=scarf.n;rider.updateMatrixWorld(true);const a=D.set(.02,1.62,.16).applyMatrix4(rider.matrixWorld),x0=a.x,y0=a.y,z0=a.z;if(!scarf.p||Math.hypot(scarf.p[0].x-x0,scarf.p[0].y-y0,scarf.p[0].z-z0)>9){scarf.p=Array.from({length:n},(_,i)=>({x:x0,y:y0-.02*i,z:z0+i*.2,ox:x0,oy:y0-.02*i,oz:z0+i*.2}))}
+  const n=scarf.n;rider.updateMatrixWorld(true);const a=D.set(-.32,1.56,.29).applyMatrix4(rider.matrixWorld),x0=a.x,y0=a.y,z0=a.z;if(!scarf.p||Math.hypot(scarf.p[0].x-x0,scarf.p[0].y-y0,scarf.p[0].z-z0)>9){scarf.p=Array.from({length:n},(_,i)=>({x:x0,y:y0-.02*i,z:z0+i*.2,ox:x0,oy:y0-.02*i,oz:z0+i*.2}))}
   const P=scarf.p;scarf.visible=rider.visible;const h=Math.min(dt,.033);if(h>0){const wx=6+Math.sin(time*2.3)*3,wz=-3;for(let i=1;i<n;i++){const q=P[i],vx=(q.x-q.ox)*.94,vy=(q.y-q.oy)*.94,vz=(q.z-q.oz)*.94,f=.030;q.ox=q.x;q.oy=q.y;q.oz=q.z;q.x+=vx+(wx*f+Math.sin(time*13+i*.8)*.35)*h;q.y+=vy+(-3.2+Math.sin(time*9+i*1.1)*4.4)*h*h*5;q.z+=vz+(wz*f+Math.cos(time*11+i*.9)*.3)*h}
     P[0].x=x0;P[0].y=y0;P[0].z=z0;for(let k=0;k<5;k++)for(let i=1;i<n;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.hypot(dx,dy,dz)||1e-6,s=(d-.125)/d;if(i===1){b.x-=dx*s;b.y-=dy*s;b.z-=dz*s}else{b.x-=dx*s*.5;b.y-=dy*s*.5;b.z-=dz*s*.5;a.x+=dx*s*.5;a.y+=dy*s*.5;a.z+=dz*s*.5}const g=H(b.x,b.z)+.06;if(b.y<g)b.y=g}}
-  const o=scarf.geometry.attributes.position;for(let i=0;i<n;i++){const q=P[i],w=.115*(1+.35*Math.sin(i*.55))*(1-.25*i/n),tw=Math.sin(time*5+i*.7)*.4;o.setXYZ(i*2,q.x-Math.sin(tw)*w*.4,q.y+Math.cos(tw)*w,q.z);o.setXYZ(i*2+1,q.x+Math.sin(tw)*w*.4,q.y-Math.cos(tw)*w,q.z)}o.needsUpdate=true;scarf.geometry.computeVertexNormals()}
+  const o=scarf.geometry.attributes.position;for(let i=0;i<n;i++){const q=P[i],w=.095*(1+.35*Math.sin(i*.55))*(1-.25*i/n),tw=Math.sin(time*5+i*.7)*.4;o.setXYZ(i*2,q.x-Math.sin(tw)*w*.4,q.y+Math.cos(tw)*w,q.z);o.setXYZ(i*2+1,q.x+Math.sin(tw)*w*.4,q.y-Math.cos(tw)*w,q.z)}o.needsUpdate=true;scarf.geometry.computeVertexNormals()}
 function tracks(p,mode){
   const q=trail.q,on=p.on==='sand'&&mode==='play',l=q[0];if(on&&(!l||Math.hypot(l.x-p.x,l.z-p.z)>.55)){const s=Math.sin(head+.0),c=Math.cos(head);q.unshift({x:p.x,z:p.z,nx:c*(.22+Math.abs(p.lean)*.25),nz:-s*(.22+Math.abs(p.lean)*.25),a:l&&Math.hypot(l.x-p.x,l.z-p.z)<4?1:0});if(q.length>trail.n)q.pop()}
   const o=trail.geometry.attributes.position,a=trail.geometry.attributes.a;for(let i=0;i<trail.n;i++){const e=q[i]||q[q.length-1];if(!e){o.setXYZ(i*2,0,-99,0);o.setXYZ(i*2+1,0,-99,0);continue}const x=e.x+e.nx,z=e.z+e.nz,X=e.x-e.nx,Z=e.z-e.nz;o.setXYZ(i*2,x,H(x,z)+.07,z);o.setXYZ(i*2+1,X,H(X,Z)+.07,Z);const n=q[i-1],k=i<q.length&&e.a&&(!n||n.a)?1-i/trail.n:0;a.setX(i*2,k);a.setX(i*2+1,k)}o.needsUpdate=a.needsUpdate=true}
