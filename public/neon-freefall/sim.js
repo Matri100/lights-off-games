@@ -102,7 +102,7 @@ function make(SH,R=Math.random){
   const eye=()=>[p.x,p.y+T.eye,p.z];
   function aimHook(){ // the best place to grab near where you are looking
     if(p.mount)return null;const [dx,dy,dz]=look(),[ex,ey,ez]=eye();let best=null,bs=1e9;
-    for(const v of S.V){if(v===p.on||v.state==='fall'||v.state==='gone')continue;for(const [lx,lz] of sh(v).grabs){const x=v.x+lx,z=v.z+lz,h=top(v,x,z);if(h===null)continue;const ax=x-ex,ay=h+1.1-ey,az=z-ez,d=Math.hypot(ax,ay,az);if(d>T.hook.range||d<5)continue;const c=Math.acos(clamp((ax*dx+ay*dy+az*dz)/d,-1,1));if(c>T.hook.cone)continue;const q=c*60+d*.22+(v.state==='burn'?25:0);if(q<bs){bs=q;best={v,lx,lz,d}}}}
+    for(const v of S.V){if(v===p.on||v.state==='fall'||v.state==='gone')continue;for(const [lx,lz] of sh(v).grabs){const x=v.x+lx,z=v.z+lz,h=top(v,x,z);if(h===null)continue;const ax=x-ex,ay=h+1.1-ey,az=z-ez,d=Math.hypot(ax,ay,az);if(d>T.hook.range||d<5)continue;const c=Math.acos(clamp((ax*dx+ay*dy+az*dz)/d,-1,1));if(c>T.hook.cone)continue;let q=c*60+d*.22+(v.state==='burn'?25:0);if(q<bs&&ey<h){let t=.3;while(t<.9&&!inside(v,ex+ax*t,ey+ay*t,ez+az*t))t+=.15;if(t<.9)q+=14}if(q<bs){bs=q;best={v,lx,lz,d}}}}
     return best}
   S.aimHook=aimHook;
   S.hook=()=>{if(S.over)return;if(p.hook){p.hook=null;p.hookCd=.35;return emit('unhook')}if(p.hookCd>0)return emit('no');const g=aimHook();if(!g)return emit('no');p.hook={v:g.v,lx:g.lx,lz:g.lz,t:0};if(p.on){p.on=null;p.vy=5;p.air=9}emit('hook',g)};
@@ -132,7 +132,7 @@ function make(SH,R=Math.random){
     const oy=p.y,ox=p.x,oz=p.z;p.vy-=T.g*dt;p.vy=Math.max(p.vy,-42);p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
     for(const v of S.V){if(v.state==='fall'||v.state==='gone')continue;const q=top(v,p.x,p.z);if(q===null)continue;const b=bot(v,p.x,p.z);
       if(p.vy-v.vy<=0&&p.y<=q&&oy>=q-v.dy-1.1&&!(h&&h.v!==v&&h.t<.25)){land(v,q);return}
-      if(p.y<q-.15&&p.y+1.75>b){ // the side or the belly of it
+      if(!h&&p.y<q-.15&&p.y+1.75>b){ // the side or the belly of it
         if(q-p.y<1.9&&p.vy<4&&(p.vx*p.vx+p.vz*p.vz>4)){p.y=q;p.vy=Math.min(p.vy,0);land(v,q);emit('mantle');return}
         const w=top(v,ox,oz);if(w===null||oy>w||oy+1.75<bot(v,ox,oz)){p.x=ox+v.dx;p.z=oz+v.dz;p.vx*=-.15;p.vz*=-.15;if(p.y+1.75>b&&oy+1.75<=b+.3){p.vy=Math.min(p.vy,-1);p.y=oy}}else{p.y=b-1.8;p.vy=Math.min(p.vy,-1)}}}
     let low=1e9;for(const v of S.V)if(v.state!=='fall'&&v.state!=='gone')low=Math.min(low,v.y);if(p.y<low-T.fall||p.y<-120)rescue();
