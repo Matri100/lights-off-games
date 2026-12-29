@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Outpost Nine</title>
-<meta name="description" content="One night alone at an Arctic station, not enough power, and someone outside in a dead man’s parka. A first-person horror game in your browser.">
+<meta name="description" content="Three nights alone at an Arctic station, not enough power, and someone outside in a dead man’s parka. A first-person horror game in your browser.">
 <meta property="og:title" content="Outpost Nine">
-<meta property="og:description" content="One night alone at an Arctic station, not enough power, and someone outside in a dead man’s parka. A first-person horror game in your browser.">
+<meta property="og:description" content="Three nights alone at an Arctic station, not enough power, and someone outside in a dead man’s parka. A first-person horror game in your browser.">
 <meta property="og:image" content="__ORIGIN__/art/outpost-nine.jpg">
 <style>.home{color:inherit;display:inline-flex;align-items:center;min-height:50px;padding:0 6px;font-weight:700}</style>
 <meta name="claude:search" content="A first-person 3D horror survival game set during one night shift in an Arctic station. The player sits in the control room and shares limited generator power between heat, floodlights, cameras, door locks and the radio, while something wearing a missing colleague's orange parka tries the doors and the window until morning. Also a security camera game or a resource management horror game.">
@@ -45,6 +45,9 @@ dt{color:var(--ink);font-weight:700}dd{margin:0}.row{display:flex;flex-wrap:wrap
 #sys,#cams{display:flex;justify-content:center;gap:8px;margin:auto;max-width:760px}
 #sys button{flex:1;min-height:62px;padding:6px 4px;background:#16202a;color:var(--dim);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:17px;border:2px solid #2a3843}
 #sys button.on{background:var(--on);color:#1a0d04;border-color:var(--on)}#sys button.ring{border-color:#fff;color:#fff;animation:ring .7s infinite alternate}#sys small{font-size:13px;font-weight:500}
+#go{display:block;margin:0 auto 8px;background:#fff;color:#1a0d04}#walk{display:flex;gap:8px;max-width:640px;margin:auto}#walk button{flex:1;padding:6px;min-height:60px;background:#16202a;color:var(--ink);touch-action:none}#walk #b-e{background:var(--on);color:#1a0d04}
+#ask{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:760px;margin:auto}#ask div{display:grid;gap:5px}#ask b{text-align:center}#ask button{min-height:42px;padding:4px 8px;font-size:15px;background:#16202a;color:var(--ink)}#ask button.used{opacity:1;background:#cfd8dc;color:#111a20}#hud{--x:0}@media(max-width:560px){#hint{top:96px!important}#info{max-width:calc(100vw - 130px)}}#ask .let{background:var(--on);color:#1a0d04;font-size:17px}
+#nights{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#nights button{font-size:16px;min-height:44px;padding:0 14px;background:#16202a;color:var(--ink)}#nights .now{outline:2px solid var(--on)}
 @keyframes ring{to{background:#6d3512}}
 #cams{margin-bottom:9px}#cams button{min-height:44px;padding:0 13px;font-size:15px;background:#0f1920d0;color:var(--dim)}#cams button.on{color:#0b1218;background:#9fd0b0}
 #mute{position:fixed;right:14px;top:12px;z-index:9;min-height:44px;font-size:15px;padding:0 14px;background:#16202ad0;color:var(--ink)}
@@ -55,17 +58,19 @@ dt{color:var(--ink);font-weight:700}dd{margin:0}.row{display:flex;flex-wrap:wrap
 <div id="hud" hidden>
   <div id="info"><span id="clock">22:00</span><span id="temp"></span><span id="plane" hidden></span></div>
   <div id="hint"></div><div id="say" role="status"></div>
-  <div id="deck"><div id="cams"></div><div id="power"><span>Power</span><i></i><i></i><i></i></div><div id="sys"></div></div>
+  <div id="deck"><button id="go" type="button" hidden>Go out to the generator</button><div id="walk" hidden><button id="b-s" type="button">Back</button><button id="b-w" type="button">Forward</button><button id="b-e" type="button">Hold to start it</button></div><div id="ask" hidden></div><div id="cams"></div><div id="power"><span>Power</span><i></i><i></i><i></i></div><div id="sys"></div></div>
 </div>
 <button id="mute" aria-pressed="false">Sound on</button>
 <main class="menu" id="menu">
   <h1 id="head">Outpost Nine</h1>
-  <p id="text">One night alone in the Arctic. The generator can’t run everything at once, and somebody is outside in Jonas’s orange parka. Stay warm, answer the radio every hour, and last until six.</p>
+  <p id="text">Three nights alone in the Arctic. The generator can’t run everything at once, and somebody is outside in Jonas’s orange parka. Stay warm, answer the radio every hour, and last until six. Then do it again.</p>
   <p id="warn">Best with headphones. Contains sudden, very loud scares.</p>
   <dl id="keys"></dl>
   <div class="row"><button id="play" disabled>Loading…</button><a class="home" href="/">All games</a></div>
+  <div id="nights"></div>
 </main>
 <script src="/lib/three.min.js"></script>
+<script src="lines23.js"></script>
 <script src="night.js"></script>
 <script src="game.js"></script>
 </body>

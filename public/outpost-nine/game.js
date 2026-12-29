@@ -5,10 +5,11 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,touch=matchMedi
 const NAMES={heat:'Heat',lights:'Floodlights',cams:'Cameras',locks:'Door locks',radio:'Radio'},CAMS=['Ridge','Yard','West door','East door','Inside'];
 
 /* ---------- state ---------- */
-let S=NIGHT.make(),mode='menu',time=0,cam=1,later=[],sayT=0,hintT=0,eatT=0,told={},burst=0,ghost=0,ghostT=70,rattle=0,tap=0,whisperT=0,stepT=0,prints=0,best=0,outT=0,shake={west:0,east:0},blackout=0;
+let held={},answers={},footT=0,crankT=0,huntT=0,knockT=9;const ropeAt=u=>u<.12?[lerp(-2.95,-4.5,u/.12),0]:[lerp(-4.5,-8.6,(u-.12)/.88),lerp(0,-11.5,(u-.12)/.88)];
+let nt=1,open_=1,S=NIGHT.make(),mode='menu',time=0,cam=1,later=[],sayT=0,hintT=0,eatT=0,told={},burst=0,ghost=0,ghostT=70,rattle=0,tap=0,whisperT=0,stepT=0,prints=0,best=0,outT=0,shake={west:0,east:0},blackout=0;
 const me={yaw:0,pitch:-.02,ty:0,tp:-.02};
-try{best=+localStorage.getItem('outpost-nights')||0}catch(e){}
-const LINES={
+try{best=+localStorage.getItem('outpost-nights')||0;open_=Math.max(best?2:1,+localStorage.getItem('outpost-open')||1);nt=Math.min(3,open_)}catch(e){}
+const LINES={...LINES23,
   b22:['Base: “Outpost Nine, this is Base. The storm has grounded the plane until six. You’re on your own tonight. Check in every hour.”',8],b23:['Base: “Good to hear you. Did Jonas get back from the ridge?”',3.7],b00:['Base: “That’s odd. His locator says he’s right outside your station.”',4.4],b01:['Base: “Outpost Nine, listen to me. Jonas is here. He’s asleep in the medical bay. He came in this morning, without his coat.”',8.4],
   b02:['Base: “Whatever is wearing that coat, keep it outside. It follows the warmth.”',5.1],b03:['Base: “Your generator is losing power. You won’t have enough for everything. You’ll have to choose.”',5.9],b05:['Base: “Outpost Nine, we did not call you at four. Do not unlock anything. The plane is in the air. Give them lights to land.”',7.7],b06:['Base: “We see you, Outpost Nine. We see your lights.”',3.6],b_miss:['Base: “Outpost Nine? You missed a check-in. Please answer.”',3.8],
   f04:['Base: “Outpost Nine. This is Base. It is safe now. Unlock the doors.”',6.8],
@@ -20,6 +21,7 @@ const after=(t,f)=>later.push({t,f});
 function say(t,s){$('say').textContent=t;sayT=s}
 function hint(t,s=9){$('hint').textContent=t;hintT=s}
 function speak(k,x,z,v=1){say(...LINES[k]);if(ac)play(k,x===undefined?null:at(x,z,1.4),v)}
+const FACTS=[['What’s your daughter’s name?','“Ingrid. Her name is Ingrid.”','Ida'],['Which hand is hurt?','“The right one.”','the left hand'],['What are you bringing me?','“Your red mug.”','a blue mug']];
 const WHERE={west:[-3.1,0],east:[3.1,0],window:[.6,-3.3]};
 
 function flip(s){if(mode!=='play')return;S.toggle(s);drain()}
@@ -29,13 +31,19 @@ function event(k,v){
   else if(k==='dead')hit('dead');
   else if(k==='trip'){hit('trip');blackout=1;if(!busy())speak('p_trip');hint('That was more than the generator can give. Switch something off first.',7);ui()}
   else if(k==='back'){hit('switch');blackout=0;ui()}
-  else if(k==='cap'){hit('sag');ui();hint(v===2?'The generator is failing: only 2 power now.':'The generator is back to 3 power.',8)}
-  else if(k==='ring'){hit('ring');ui();if(v===0)after(.4,()=>hint('The radio is calling. Switch it on (5) and leave it on until they finish.',12));else if(v===6)hint('04:00. The radio is calling.',7)}
+  else if(k==='cap'){hit('sag');ui();if(S.night===2||S.guest)return;hint(v===2?'The generator is failing: only 2 power now.':'The generator is back to 3 power.',8)}
+  else if(k==='ring'){hit('ring');ui();if(v===0&&S.night===1)after(.4,()=>hint('The radio is calling. Switch it on (5) and leave it on until they finish.',12));else if(v===6)hint('04:00. The radio is calling.',7)}
   else if(k==='line')speak(v);
   else if(k==='cut'){hit('static');say('',.1);if(!told.cut){told.cut=1;hint('You cut them off. Switch the radio back on to finish the check-in.',7)}}
-  else if(k==='done'){hit('static');ui();if(v===0)after(.6,()=>hint('Now save power. The cold will kill you, but the warmth is what it follows.',10));if(v===5)hint('Two power: floodlights take both. Everything has to wait its turn.',9);if(v===7)hint('Floodlights on for the plane, whenever you dare.',12)}
+  else if(k==='done'){hit('static');ui();if(S.night===2&&v===0)after(.6,()=>hint('When the generator stops, you only have 2 power until you go out and fix it.',10));if(S.night===3&&v===0)after(.6,()=>hint('Listen to what Base tells you about Jonas tonight. You’ll need it.',10));if(S.night>1)return;if(v===0)after(.6,()=>hint('Now save power. The cold will kill you, but the warmth is what it follows.',10));if(v===5)hint('Two power: floodlights take both. Everything has to wait its turn.',9);if(v===7)hint('Floodlights on for the plane, whenever you dare.',12)}
   else if(k==='missed'){ui();speak('b_miss',undefined,undefined,.8);hint(`Missed check-in ${v} of ${T.miss}. After ${T.miss}, the plane isn’t coming.`,8)}
   else if(k==='landing'){speak('b06');after(3.8,()=>speak('p06'));hint('They can see you. Hold on until six.',10);if(ac)play('x_plane',at(0,-30,8),3)}
+  else if(k==='gen'){hit('trip');hit('sag');blackout=.9;after(.8,()=>{blackout=0});ui();if(!busy())speak(v===1?'g_stop':'g_again');hint(`The generator stopped. Only 2 power until you restart it. Check where it is, then go out${touch?'':' (G)'}.`,12)}
+  else if(k==='out'){hit('unbolt');hit('creak');blackout=1;after(.35,()=>{blackout=0});me.ty=0;ui();if(!told.rope){told.rope=1;hint(touch?'Hold Forward to follow the rope. Hold Start at the generator.':'Hold W to follow the rope, S to come back. Hold E at the generator.',9)}}
+  else if(k==='home'){hit('bolt');hit('creak');blackout=1;after(.35,()=>{blackout=0});held={};ui();if(S.pos==='west')hint('It followed you to the west door. Locks (4)!',7)}
+  else if(k==='fixed'){hit('engine');ui();speak('g_go');hint('It’s running. Get back inside.',7)}
+  else if(k==='guests'){hit('knock','west');after(.9,()=>hit('knock','east'));ui();$('say').textContent='';after(2,()=>door('west',v.jonas==='west'?'jr_hi':'jf_hi'));after(5.8,()=>door('east',v.jonas==='east'?'jr_hi':'jf_hi'));after(9.6,()=>speak('g_two'));hint('Two people are knocking. Ask what only Jonas would know, then open one door.',16)}
+  else if(k==='answer'){const [x,z]=WHERE[v.side];me.ty=v.side==='west'?1.35:-1.35;hit('click');const id=(v.real?'jr':v.ok?'jf':'jw')+v.q;after(.7,()=>door(v.side,id));if(!v.ok)told.lie=v.q;answers[v.side+v.q]=LINES[id][0].replace('At the door: ','');after(2,ui);ui()}
   else if(k==='move')moved(v);
   else if(k==='repel'){const [x,z]=WHERE[v];for(let i=0;i<6;i++)after(.4+i*.62,()=>hit('crunch',[x*(1+i*.25),z*(1+i*.25)-i*.7,1-i*.13]));if(!told['r'+v]){told['r'+v]=1;hint(v==='window'?'It hates the light.':'It gave up on that door. For now.',6)}}
   else if(k==='open'){quiet(0,.02);hit('give',v);blackout=1;$('say').textContent=''}
@@ -43,7 +51,7 @@ function event(k,v){
 }
 const busy=()=>S.call&&S.call.talk;
 function moved({from,to}){
-  burst=Math.max(burst,.7);
+  burst=Math.max(burst,.7);if(S.walk&&to==='yard'){hit('static');after(.5,()=>speak('p_behind'));hint('It has seen you. Get back inside.',7);return}
   if(to==='yard'||to==='far'){const x=to==='yard'?3:-6,z=to==='yard'?-13:-24;for(let i=0;i<4;i++)after(i*.7,()=>hit('crunch',[x-i*.5,z+i*.5,1.6]))}
   if(to==='west'||to==='east'){const [x,z]=WHERE[to];for(let i=0;i<4;i++)after(i*.42,()=>hit('crunch',[x*(1.9-i*.25),z-1.5+i*.4,1.5]));rattle=1.9;whisperT=3+Math.random()*3;if(!told.door){told.door=1;after(1.7,()=>{if(!busy())speak('p_door')});hint(`Something is at the ${to} door. Door locks on (4) until it gives up.`,9)}}
   if(to==='window'){tap=.7;prints=Math.min(1,prints+.34);if(!told.win){told.win=1;after(.6,()=>{if(!busy())speak('p_window')});hint('It’s at the window. Floodlights (2) drive it off, but they take double power.',9)}else if(!busy()&&Math.random()<.4)after(1.4,()=>{if(S.pos==='window'&&!busy())speak('m_warm',.6,-3.2,2)})}
@@ -52,6 +60,8 @@ function step(dt){
   S.step(dt);drain();if(mode!=='play')return;
   for(let i=later.length;i--;){const q=later[i];if((q.t-=dt)<=0){later.splice(i,1);q.f()}}
   if(sayT>0&&(sayT-=dt)<=0)$('say').textContent='';if(hintT>0&&(hintT-=dt)<=0)$('hint').textContent='';
+  S.dir=held.w?1:held.s?-1:0;S.fix=!!held.e;if(S.walk){if(S.dir&&(footT-=dt)<0){footT=.55;const [x,z]=ropeAt(S.walk.u);hit('crunch',[x,z,1])}if(S.fix&&S.broken&&S.walk.u>.96&&(crankT-=dt)<0){crankT=.7;hit('crank')}if(S.pos==='yard'&&(huntT-=dt)<0){huntT=lerp(.75,.32,S.hunted/T.hunt);hit('crunch',[SPOTS.out[0],SPOTS.out[1],1.8])}}
+  if(S.guest&&!S.guest.done&&(knockT-=dt)<0){knockT=6+Math.random()*4;hit('knock',Math.random()<.5?'west':'east')}
   const p=S.pos;
   if(p==='west'||p==='east'){if((rattle-=dt)<0){rattle=S.on.locks?1.9:2.3;shake[p]=1;if(!told['k'+p]){told['k'+p]=1;hit('knock',p);rattle=3}else hit('handle',p)}
     if((whisperT-=dt)<0){whisperT=9;if(!busy()&&sayT<=0){const o=['m_in','m_cold','m_jonas'].filter(q=>!told[q]);speak(o[0]||'m_in',...WHERE[p],2.4);told[o[0]]=1}}}
@@ -88,12 +98,14 @@ const snd={
   ring:()=>{const p=at(-1.1,-1.8);for(let r=0;r<3;r++)for(let i=0;i<9;i++)tone(i%2?1180:940,i%2?1180:940,.055,.28,'square',p,r*1.25+i*.055)},static:()=>puff(1900,.28,.22,'bandpass',2400),
   crunch:([x,z,v])=>play('x_step'+(Math.random()*3|0),at(x,z,0),2.2*Math.max(.15,v),.85+Math.random()*.2),knock:p=>play('x_knock',at(...WHERE[p]),2.4),handle:p=>play('x_handle',at(...WHERE[p]),2.1,.9+Math.random()*.2),glass:()=>play('x_glass',at(.6,-2.7,1.8),1.3,.85+Math.random()*.25),
   give:p=>{if(ac){loud.gain.value=muted?0:.96;const q=ac.createGain();q.gain.value=.5;q.connect(loud);if(buf[p==='window'?'x_glass':'x_handle']){const s=ac.createBufferSource();s.buffer=buf[p==='window'?'x_glass':'x_handle'];s.playbackRate.value=.7;s.connect(q);s.start();s.stop(ac.currentTime+.8)}}},
+  creak:()=>{const p=at(-2.6,0);for(let i=0;i<6;i++)tone(200+Math.random()*160,170,.1,.3,'sawtooth',p,i*.07);puff(900,.8,.8,'lowpass',300,p)},click:()=>puff(2600,.03,.3,'bandpass'),
+  crank:()=>{const p=at(-8.8,-12.4,.8);tone(90,140,.3,1.1,'sawtooth',p);puff(1200,.25,.9,'bandpass',500,p)},engine:()=>{const p=at(-8.8,-12.4,.8);for(let i=0;i<14;i++)tone(60+i*3,55,.13,1.3,'sawtooth',p,i*.11);puff(500,2,1,'lowpass',160,p)},
   win:()=>[262,330,392,523].forEach((f,i)=>tone(f,f,3.2,.1,'sine',master,i*.25,.2))
 };
 const hit=(k,a)=>{if(ac&&snd[k])try{snd[k](a)}catch(e){console.warn(k,e)}};
 function ambience(dt){
   if(!ac)return;const L=ac.listener,fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw);if(L.positionX){L.positionX.value=0;L.positionY.value=1.35;L.positionZ.value=.35;L.forwardX.value=fx;L.forwardY.value=0;L.forwardZ.value=fz;L.upX.value=0;L.upY.value=1;L.upZ.value=0}else{L.setPosition(0,1.35,.35);L.setOrientation(fx,0,fz,0,1,0)}
-  const g=.5+.5*Math.sin(time*.23)*Math.sin(time*.11+1);wind[0].fl.frequency.value=250+g*320;wind[0].a.gain.value=.07+g*.15;wind[1].a.gain.value=.02+g*g*.09;wind[1].fl.frequency.value=480+g*520;hum.gain.setTargetAtTime(S.on.heat&&mode==='play'?1:0,ac.currentTime,.3);
+  const g=.5+.5*Math.sin(time*.23)*Math.sin(time*.11+1);wind[0].fl.frequency.value=250+g*320;wind[0].a.gain.value=(.07+g*.15)*(S.walk?2.6:1);wind[1].a.gain.value=.02+g*g*.09;wind[1].fl.frequency.value=480+g*520;hum.gain.setTargetAtTime(S.on.heat&&mode==='play'?1:0,ac.currentTime,.3);
   if(mode!=='play')return;const near=WHERE[S.pos]?1:S.pos==='yard'?.45:0;if((heart-=dt)<0){heart=lerp(1.2,.42,near);if(near){tone(58,36,.15,.1+near*.5);tone(52,32,.16,.07+near*.35,'sine',master,.16)}}
 }
 
@@ -154,7 +166,17 @@ function build(){
   scene.add(new THREE.HemisphereLight(0x6f8fb8,0x1a2028,.22));const L=(c,i,d,x,y,z)=>{const p=new THREE.PointLight(c,i,d,1.35);p.position.set(x,y,z);scene.add(p);return p};ceiling=L(0xffe3bd,.7,7,0,2.45,.4);heater=L(0xff7a2c,0,4.6,-1.4,.6,1.7);glow=L(0x8fd8b8,.3,3.2,0,1.25,-1.3);moon=L(0x86a8dc,.55,70,-14,20,-24);
   const cb=new THREE.Mesh(new THREE.BoxGeometry(.9,.05,.2),basic(0xffecd0));cb.position.set(0,2.58,.4);scene.add(cb);ceiling.userData.bulb=cb;
   flood=new THREE.SpotLight(0xe9f3ff,0,75,.95,.45,.55);flood.position.set(0,4.4,-3.1);flood.target.position.set(0,-1,-20);flood.castShadow=true;flood.shadow.mapSize.set(1024,1024);flood.shadow.camera.near=.5;flood.shadow.camera.far=60;flood.shadow.bias=-.002;scene.add(flood,flood.target);
-  monster();size();addEventListener('resize',size);
+  yard2(box,cyl,M,basic);monster();size();addEventListener('resize',size);
+}
+let torch,genL,guestM={};
+function yard2(box,cyl,M,basic){
+  // the rope, and the generator at the end of it
+  for(let i=0;i<=7;i++){const [x,z]=ropeAt(.12+i*.88/7),p=cyl(M.steel,.035,1.1,x-.45,.5,z);if(i<7){const [a,b]=ropeAt(.12+(i+1)*.88/7),l=Math.hypot(a-x,b-z),r=cyl(M.yellow,.018,l,(x+a)/2-.45,.93,(z+b)/2);r.rotation.set(Math.PI/2,0,0);r.rotation.order='YXZ';r.rotation.y=Math.atan2(a-x,b-z)}}
+  box(M.red,1.5,1.1,1,-8.9,.6,-13);box(M.dark,1.55,.12,1.05,-8.9,1.2,-13);cyl(M.steel,.07,1.2,-8.4,1.7,-13.2);box(M.dark,.5,.36,.04,-9.2,.75,-12.48);cyl(M.steel,.16,.06,-8.55,.7,-12.47).rotation.x=Math.PI/2;genL=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),basic(0x40ff60,{fog:false}));genL.position.set(-9.2,1.32,-12.6);scene.add(genL);
+  torch=new THREE.SpotLight(0xfff4dc,0,17,.42,.6,1);scene.add(torch,torch.target);
+  // a frosted window with somebody behind it
+  const t=cv(160,168,(g,w,h)=>{g.fillStyle='#8fa9b8';g.fillRect(0,0,w,h);const q=g.createRadialGradient(80,78,14,80,84,58);q.addColorStop(0,'#141a20');q.addColorStop(.7,'#1b2329f0');q.addColorStop(1,'#1b232900');g.fillStyle=q;g.fillRect(0,0,w,h);g.fillStyle='#1b2329d0';g.beginPath();g.ellipse(80,176,66,50,0,0,7);g.fill();for(let i=0;i<900;i++){g.fillStyle=`rgba(225,240,250,${Math.random()*.35})`;g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*3,1+Math.random()*2)}});
+  for(const [n,s] of[['west',-1],['east',1]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(.42,.44),basic(0x8f9ba3,{map:t}));m.position.set(s*2.57,1.61,0);m.rotation.y=-s*Math.PI/2;m.visible=false;scene.add(m);guestM[n]=m}
 }
 function monster(){
   const coat=new THREE.MeshPhongMaterial({color:0xd9591c,map:tx.cloth,shininess:6,specular:0x221008,side:THREE.DoubleSide}),fur=new THREE.MeshPhongMaterial({color:0xb9b2a4,map:tx.cloth,shininess:2}),ice=new THREE.MeshPhongMaterial({color:0x7f9db0,shininess:90,specular:0x99b8c8}),dark=new THREE.MeshPhongMaterial({color:0x12161b,shininess:4,side:THREE.DoubleSide});thing=new THREE.Group();const j=thing.j={},lathe=(p,m,w=.06)=>{const g=new THREE.LatheGeometry(p.map(([r,y])=>new THREE.Vector2(r,y)),28),q=g.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i),z=q.getZ(i),a=Math.atan2(z,x),k=1+w*Math.sin(a*5+y*7)+w*.6*Math.sin(a*9-y*4);q.setXYZ(i,x*k,y,z*k*.78)}g.computeVertexNormals();const o=new THREE.Mesh(g,m);o.castShadow=true;return o};
@@ -167,7 +189,7 @@ function monster(){
   for(let i=0;i<2;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx.glow,color:0xcfeaff,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false}));j.head.add(s);glints.push(s)}scene.add(thing);
 }
 const EYE=[.17,.13];
-const SPOTS={ridge:[5,-45],far:[-6.4,-24],yard:[2.6,-13.5],west:[-3.4,0],east:[3.4,0],window:[.02,-3.12],wave:[-.95,-1.15]};
+const SPOTS={ridge:[5,-45],far:[-6.4,-24],yard:[2.6,-13.5],west:[-3.4,0],east:[3.4,0],window:[.02,-3.12],wave:[-.95,-1.15],out:[99,99]};
 function place(p,cx,cy,cz){ // stand it somewhere, face turned to whoever is looking
   const j=thing.j,[x,z]=SPOTS[p]||[1.4,1.9],y=p==='ghost'?0:hill(x,z)-.1,door=p==='west'||p==='east',stoop=door?.12:0,s=p==='ridge'?1.5:1.12;thing.scale.setScalar(s);thing.position.set(x,y,z);const a=door?(p==='west'?Math.PI/2:-Math.PI/2):Math.atan2(cx-x,cz-z);thing.rotation.y=a;
   j.body.rotation.x=stoop;for(const q of[-1,1]){j[q].a.rotation.x=-stoop+Math.sin(time*.5+q)*.03-(p==='window'?.0:0);j[q].f.rotation.x=0}
@@ -195,53 +217,67 @@ function draw(dt){
   aurora.material.uniforms.t.value=time;const dawn=mode==='won'?1:clamp((h-7)*.55,0,.5);aurora.material.uniforms.d.value=lerp(aurora.material.uniforms.d.value,dawn,k_(.8,dt));frostM.material.opacity=clamp((17-S.temp)/20,.18,1);printsM.forEach((m,i)=>{m.material.opacity=lerp(m.material.opacity,clamp(prints*3-i,0,1)*.42,k_(1,dt))});
   {const a=snow.geometry.attributes.position,w=5+4*Math.sin(time*.23)*Math.sin(time*.11+1);for(let i=0;i<a.count;i++){let x=a.getX(i)+w*dt*(.7+(i%7)*.09),y=a.getY(i)-dt*(1+(i%5)*.25);if(x>17)x-=34;if(y<-.1)y+=9;a.setX(i,x);a.setY(i,y)}a.needsUpdate=true}
   for(const n of['west','east']){shake[n]=Math.max(0,shake[n]-dt*.75);const s=shake[n]>0?Math.sin(time*46)*shake[n]:0;doors[n].g.position.z=s*.006;doors[n].h.rotation.x=s*.5}
-  if(S.plane>=T.land||mode==='won'){plane.visible=true;const u=mode==='won'?1:clamp((h-7.4)/.6,0,.9);plane.position.set(lerp(-30,-4,u),lerp(26,9,u),lerp(-85,-50,u))}else plane.visible=false;
+  if(S.plane>=T.land||mode==='won'&&nt===1){plane.visible=true;const u=mode==='won'?1:clamp((h-7.4)/.6,0,.9);plane.position.set(lerp(-30,-4,u),lerp(26,9,u),lerp(-85,-50,u))}else plane.visible=false;
   const c=S.clock();if(c!==lastClock){lastClock=c;const g=clockC.getContext('2d');g.fillStyle='#0a0605';g.fillRect(0,0,256,96);g.fillStyle='#ff4a26';g.font='700 78px "Chakra Petch",monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(c,128,52);clockT.needsUpdate=true}
   feed(dt);
   // your eyes
   if(mode==='menu'||mode==='won'){me.yaw=lerp(me.yaw,Math.sin(time*.12)*.1+(mode==='won'?.05:0),k_(2,dt));me.pitch=lerp(me.pitch,mode==='won'?.16:.05,k_(2,dt))}else if(mode==='play'){me.yaw=lerp(me.yaw,me.ty,k_(9,dt));me.pitch=lerp(me.pitch,me.tp,k_(9,dt))}
   let x=0,y=1.47,z=.35,yw=me.yaw,pt=me.pitch,rl=0,open=false;const cold=clamp((7-S.temp)/14,0,1);if(!calm&&cold&&mode==='play'){x+=(Math.random()-.5)*.006*cold;y+=(Math.random()-.5)*.008*cold}
-  if(mode==='won'){x=2.6+Math.sin(time*.1)*.2;y=1.75;z=-7.4;yw=Math.PI-.02;pt=.03}const j=thing.j,p=mode==='menu'?'yard':mode==='won'?'wave':S.pos,here=mode!=='eat'&&(SPOTS[p]!==undefined);show(here);if(here)place(p,x,y,z);frostM.visible=mode!=='won';
+  const w=S.walk;scene.fog.density=lerp(scene.fog.density,w?.085:.018,k_(5,dt));torch.intensity=w?1.5:0;genL.material.color.setHex(S.broken?(Math.sin(time*8)>0?0xff3018:0x300804):0x40ff60);for(const n in guestM){guestM[n].visible=!!S.guest&&mode!=='won'&&mode!=='menu';if(guestM[n].visible&&!calm)guestM[n].position.y=1.61+Math.sin(time*1.3+(n==='west'?0:2))*.006}
+  if(w&&mode!=='menu'&&mode!=='won'){[x,z]=ropeAt(w.u);const [a,b]=ropeAt(Math.min(1,w.u+.05)),f=w.u>.95?Math.atan2(-(-8.9-x),-(-13-z)):Math.atan2(-(a-x),-(b-z));if(mode!=='eat')yw+=f;else yw=Math.atan2(-(SPOTS.out[0]-x),-(SPOTS.out[1]-z));y=1.6+hill(x,z)+(S.dir&&!calm?Math.sin(time*7)*.03:0);torch.position.set(x,y-.2,z);torch.target.position.set(x-Math.sin(yw)*6,y-.5+pt*5,z-Math.cos(yw)*6);const d=lerp(12,1.6,clamp(S.hunted/T.hunt,0,1));SPOTS.out=[x+d*.75,z+d*.55]}
+  if(mode==='won'){x=2.6+Math.sin(time*.1)*.2;y=1.75;z=-7.4;yw=Math.PI-.02;pt=.03}const j=thing.j,p=mode==='menu'?'yard':mode==='won'?'wave':S.walk&&S.pos==='yard'?'out':S.pos,here=mode!=='eat'&&(SPOTS[p]!==undefined);show(here);if(here)place(p,x,y,z);frostM.visible=mode!=='won';
   if(mode==='eat'){open=true;const d=lerp(.42,.27,Math.min(1,eatT/.06));pt=0;thing.visible=false;j.head.visible=true;j.head.scale.setScalar(1);j.head.position.set(x-Math.sin(yw)*d,y-.01,z-Math.cos(yw)*d);j.head.rotation.set(0,yw,.07,'YXZ');glints.forEach(e=>e.material.opacity=0);if(!calm){rl=(Math.random()-.5)*.09;x+=(Math.random()-.5)*.012;y+=(Math.random()-.5)*.03}}
   j.hood.forEach(h=>h.visible=mode!=='eat');heads[0].visible=!open;heads[1].visible=open;heads[1].material.emissiveIntensity=.62;const fv=(innerWidth<innerHeight?82:68)+(mode==='eat'?16*Math.min(1,eatT/.12):0);if(eye.fov!==fv){eye.fov=fv;eye.updateProjectionMatrix()}eye.position.set(x,y,z);eye.rotation.set(pt,yw,rl);dummy.visible=false;
   $('frost').style.opacity=mode==='play'||mode==='pause'?cold:mode==='froze'?1:0;$('fear').style.opacity=mode==='play'?(tr?.75:WHERE[S.pos]?.35:.12):0;$('black').style.opacity=mode==='eat'?(eatT>.82?1:0):mode==='dead'?1:mode==='won'?clamp(1-outT/1.6,0,1):0;R3.render(scene,eye);
 }
 
 /* ---------- screens ---------- */
-function menu(h,t,b,k){$('head').textContent=h;$('text').textContent=t;$('play').textContent=b;$('keys').hidden=!k;$('warn').hidden=!k;$('menu').hidden=false;$('hud').hidden=true}
+function nights(){ // pick a night you have reached
+  $('nights').innerHTML='';['Night 1','Night 2: the generator','Night 3: two Jonases'].forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.disabled=i+1>open_;b.textContent=i+1>open_?`Night ${i+1}: locked`:n;b.className=i+1===nt?'now':'';b.onclick=()=>{nt=i+1;mode='menu';nights();start()};$('nights').append(b)})}
+function menu(h,t,b,k){$('nights').hidden=mode==='pause';nights();$('head').textContent=h;$('text').textContent=t;$('play').textContent=b;$('keys').hidden=!k;$('warn').hidden=!k;$('menu').hidden=false;$('hud').hidden=true}
 function ui(){
   [...$('sys').children].forEach((b,i)=>{const s=SYS[i];b.className=(S.on[s]?'on':'')+(s==='radio'&&S.call&&!S.on.radio?' ring':'');b.setAttribute('aria-pressed',S.on[s])});const u=S.used();[...$('power').querySelectorAll('i')].forEach((e,i)=>{e.className=i>=S.cap?'gone':i<u?'on':''});cams();
+  const out=!!S.walk,g=S.guest&&!S.guest.done;$('sys').hidden=$('cams').hidden=out||g;$('power').hidden=out||g;$('go').hidden=!(S.broken&&!out);$('walk').hidden=!out;$('ask').hidden=!g;if(g)asks();$('say').style.bottom=$('deck').offsetHeight+6+'px';
 }
+function asks(){for(const s of['west','east'])FACTS.forEach((f,q)=>{const b=$(`q-${s}${q}`),d=S.guest.asked[s+q];b.disabled=!!d||S.guest.busy>0;b.className=d?'used':'';b.textContent=d&&S.guest.busy<=1.3?answers[s+q]:f[0]})}
+function door(s,k){speak(k,...WHERE[s],2.5);$('say').textContent=$('say').textContent.replace('At the door',s==='west'?'West door':'East door')}
 function cams(){$('cams').style.visibility=S.on.cams?'visible':'hidden';[...$('cams').children].forEach((b,i)=>{b.className=i===cam?'on':''})}
 function pick(i){if(mode!=='play'||!S.on.cams)return;cam=(i+5)%5;burst=.25;feedT=0;ghost=0;hit('static');cams()}
 let hudC='',hudT='';
-function hud(){const c=S.clock();if(c!==hudC)$('clock').textContent=hudC=c;const t=`${Math.round(S.temp)} °C`.replace('-','−');if(t!==hudT){$('temp').textContent=hudT=t;$('temp').className=S.temp<7?'cold':''}const p=S.t>7*T.hour+8&&S.plane<T.land;$('plane').hidden=!p;if(p)$('plane').textContent=`Lights for the plane: ${Math.floor(S.plane/T.land*100)}%`}
+function hud(){const c=S.clock();if(c!==hudC)$('clock').textContent=hudC=c;const t=`${Math.round(S.temp)} °C`.replace('-','−');if(t!==hudT){$('temp').textContent=hudT=t;$('temp').className=S.temp<7?'cold':''}if(S.guest&&!S.guest.done){asks();$('plane').hidden=false;$('plane').textContent=`They’ll break in: ${Math.ceil(S.guest.left)} s`;return}if(S.walk){$('plane').hidden=false;$('plane').textContent=S.broken?(S.walk.u>.96?`Starting: ${Math.floor(S.fixed/T.fix*100)}%`:`Generator: ${Math.ceil((1-S.walk.u)*14)} m`):`Door: ${Math.ceil(S.walk.u*14)} m`;$('b-e').disabled=S.walk.u<.96||!S.broken;return}const p=S.night===1&&S.t>7*T.hour+8&&S.plane<T.land;$('plane').hidden=!p;if(p)$('plane').textContent=`Lights for the plane: ${Math.floor(S.plane/T.land*100)}%`}
 function start(){
-  audio();if(mode!=='pause'){S=NIGHT.make();cam=1;later=[];told=told.keep?{keep:1,cut:1}:{};burst=ghost=eatT=outT=prints=blackout=0;ghostT=60+Math.random()*25;$('say').textContent=$('hint').textContent='';me.ty=0;me.tp=-.02;quiet(1);if(!told.keep)hint('You have 3 power to share. Buttons or keys 1 to 5 switch things on and off.',9)}
+  audio();if(mode!=='pause'){S=NIGHT.make(Math.random,nt);held={};answers={};knockT=9;$('head').dataset.n=nt;cam=1;later=[];told=told.keep?{keep:1,cut:1}:{};burst=ghost=eatT=outT=prints=blackout=0;ghostT=60+Math.random()*25;$('say').textContent=$('hint').textContent='';me.ty=0;me.tp=-.02;quiet(1);if(nt===1&&!told.keep)hint('You have 3 power to share. Buttons or keys 1 to 5 switch things on and off.',9)}
   mode='play';$('menu').hidden=true;$('hud').hidden=false;$('play').blur();ui();
 }
 function pause(){if(mode!=='play')return;mode='pause';if(ac)ac.suspend();menu('Paused','The clock has stopped. So has the knocking.','Back to work',true)}
+const DAWN={
+  1:()=>['06:00','The plane comes down just long enough to throw out a drum of fuel. Then the weather closes in and it has to leave without you. Two more nights, Base says. Before the pilot is gone, he asks who that is, waving in your window.','Night 2'],
+  2:()=>['06:00 again','The generator is still running. You go out to look at it in the daylight. There are your footprints, there and back, three times. Beside them, all the way, there are others.','Night 3'],
+  3:()=>['Going home',`You open the ${S.guest?S.guest.jonas:'west'} door, and a man with no coat falls in out of the snow. His left hand is bandaged, and he’s brought your blue mug. By six you’re both on the sled. Neither of you looks back at the station, where somebody in an orange parka is waving in the window.`,'Work it again']};
 const WHY={cold:['You froze','The room got too cold. It follows the heat, but you can’t live without it. Warm the room up while it’s far away, then switch the heat off for a while.'],silence:['Nobody is coming','You missed three check-ins, so Base turned the plane around. When the radio calls, switch it on and leave it on until they finish.'],lost:['The plane flew on','It passed over at six and never saw you. In the last hour, give it fourteen seconds of floodlights. They don’t have to be all at once.']};
 function over(k){
-  told.keep=1;if(k==='caught'){mode='eat';eatT=0;slam('x_catch');return}
-  if(k==='dawn'){mode='won';outT=0;quiet(1,.3);hit('win');best++;try{localStorage.setItem('outpost-nights',best)}catch(e){}menu('06:00','The plane is down on the ice, and the sky is turning orange. You are the only one who walks out to meet it. They count you, look past you at the station, and ask who that is waving in the window.','Work another night',false);return}
+  told.keep=1;held={};if(k==='caught'){mode='eat';eatT=0;slam('x_catch');return}
+  if(k==='dawn'){mode='won';outT=0;quiet(1,.3);hit('win');best++;open_=Math.max(open_,Math.min(3,nt+1));try{localStorage.setItem('outpost-nights',best);localStorage.setItem('outpost-open',open_)}catch(e){}const was=nt;nt=Math.min(3,nt+1);menu(...DAWN[was](),false);return}
   mode='dead';quiet(.25,.3);menu(...WHY[k],'Try the night again',false);
 }
-function dead(){mode='dead';const w=S.t/T.hour;menu('It got in',`You lasted until ${S.clock()}. Listen for where it is: steps in the snow, then the handle on the left or the right, or scraping on the glass. Locks stop the doors. Only light stops it at the window.${w>5?' You were close.':''}`,'Try the night again',false)}
+function dead(){mode='dead';const w=S.t/T.hour;if(S.guest)return menu(S.guest.late?'You waited too long':'That wasn’t Jonas',S.guest.late?'It got tired of knocking. Ask each of them, and choose before the time runs out.':told.lie!==undefined?`It got one thing wrong: ${FACTS[told.lie][1]} Base told you ${FACTS[told.lie][2]}.`:'You never caught it lying. Ask both of them everything, and remember what Base told you on the radio.','Try the night again',false);if(S.walk)return menu('It found you on the rope','Look at the cameras before you go out. When it’s far away, you have time to get there and back. If it comes into the yard, turn round at once. Your work on the generator isn’t lost.','Try the night again',false);menu('It got in',`You lasted until ${S.clock()}. Listen for where it is: steps in the snow, then the handle on the left or the right, or scraping on the glass. Locks stop the doors. Only light stops it at the window.${w>5?' You were close.':''}`,'Try the night again',false)}
 
 /* ---------- controls: the pointer moves your eyes, so the buttons are always in reach ---------- */
 $('sys').innerHTML=SYS.map((s,i)=>`<button id="s-${s}" type="button">${NAMES[s]}<small>${touch?'':`key ${i+1} · `}${COST[s]} power</small></button>`).join('');SYS.forEach(s=>$('s-'+s).addEventListener('click',e=>{flip(s);e.currentTarget.blur()}));
 $('cams').innerHTML=CAMS.map((c,i)=>`<button id="c-${i}" type="button">${c}</button>`).join('');CAMS.forEach((c,i)=>$('c-'+i).addEventListener('click',e=>{pick(i);e.currentTarget.blur()}));
+$('go').addEventListener('click',e=>{if(mode==='play'){S.goOut();drain()}e.currentTarget.blur()});for(const k of['w','s','e']){const b=$('b-'+k);b.addEventListener('pointerdown',e=>{e.preventDefault();held[k]=1});for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,()=>{held[k]=0})}
+$('ask').innerHTML=['west','east'].map(s=>`<div><b>${s==='west'?'West':'East'} door</b>${FACTS.map((f,q)=>`<button type="button" id="q-${s}${q}">${f[0]}</button>`).join('')}<button type="button" class="let" id="let-${s}">Open the ${s} door</button></div>`).join('');for(const s of['west','east']){FACTS.forEach((f,q)=>$(`q-${s}${q}`).addEventListener('click',e=>{if(mode==='play'){S.ask(q,s);drain()}e.currentTarget.blur()}));$('let-'+s).addEventListener('click',e=>{if(mode==='play'){S.letIn(s);drain()}e.currentTarget.blur()})}
 const view=$('view');let dragId=null,px=0,py=0,look=0;
 function aim(x,y){const a=(x/innerWidth-.5)*2,s=Math.sign(a),m=clamp((Math.abs(a)-.12)/.88,0,1);me.ty=-s*Math.pow(m,1.25)*2.5;me.tp=clamp(-(y/innerHeight-.42)*.8,-.45,.4)}
 addEventListener('pointermove',e=>{if(mode!=='play')return;if(e.pointerType==='mouse'){if(!e.target.closest||!e.target.closest('#deck'))aim(e.clientX,e.clientY)}else if(e.pointerId===dragId){me.ty=clamp(me.ty+(e.clientX-px)*.006,-2.7,2.7);me.tp=clamp(me.tp+(e.clientY-py)*.004,-.5,.45);px=e.clientX;py=e.clientY}});
 view.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){dragId=e.pointerId;px=e.clientX;py=e.clientY;view.setPointerCapture(e.pointerId)}});for(const t of['pointerup','pointercancel'])view.addEventListener(t,e=>{if(e.pointerId===dragId)dragId=null});
 addEventListener('keydown',e=>{
   if(e.target.id==='play'&&(e.code==='Space'||e.code==='Enter'))return;if(e.code==='KeyM'&&!e.repeat)return void $('mute').click();
-  if(mode==='play'){if(e.repeat)return;const n=/^(?:Digit|Numpad)([1-5])$/.exec(e.code);if(n)return flip(SYS[n[1]-1]);if(e.code==='KeyA'||e.code==='ArrowLeft')pick(cam-1);if(e.code==='KeyD'||e.code==='ArrowRight')pick(cam+1);if(e.code==='Escape'||e.code==='KeyP')pause()}
+  const hk={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyE:'e'}[e.code];if(mode==='play'&&S.walk&&hk){held[hk]=1;e.preventDefault();return}
+  if(mode==='play'){if(e.repeat)return;if(e.code==='KeyG'&&S.broken&&!S.walk){S.goOut();return drain()}if(S.walk||S.guest)return e.code==='Escape'||e.code==='KeyP'?pause():undefined;const n=/^(?:Digit|Numpad)([1-5])$/.exec(e.code);if(n)return flip(SYS[n[1]-1]);if(e.code==='KeyA'||e.code==='ArrowLeft')pick(cam-1);if(e.code==='KeyD'||e.code==='ArrowRight')pick(cam+1);if(e.code==='Escape'||e.code==='KeyP')pause()}
   else if(e.code==='Enter'&&mode!=='eat'&&!$('play').disabled)start();
 });
-addEventListener('blur',()=>pause());document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+addEventListener('keyup',e=>{const hk={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyE:'e'}[e.code];if(hk)held[hk]=0});addEventListener('blur',()=>{held={};pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 $('play').addEventListener('click',start);
 $('mute').addEventListener('click',()=>{muted=!muted;if(ac){master.gain.setTargetAtTime(muted?0:.85,ac.currentTime,.02);loud.gain.value=muted?0:.96}$('mute').textContent=muted?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',muted);$('mute').blur()});
 $('keys').innerHTML=[['1 Heat','keeps you alive, and draws it closer'],['2 Floodlights','double power. The only thing that moves it from the window'],['3 Cameras',touch?'show where it is':'show where it is. A and D change the view'],['4 Door locks','hold both doors until it gives up'],['5 Radio','answer Base every hour'],[touch?'Drag':'Mouse','look around']].map(k=>`<dt>${k[0]}</dt><dd>${k[1]}</dd>`).join('');
@@ -259,6 +295,6 @@ function boot(){
   for(const k of[...Object.keys(LINES),'x_catch','x_knock','x_handle','x_glass','x_plane','x_step0','x_step1','x_step2'])fetch(k+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>{raw[k]=b;if(ac&&!buf[k])decode(k)}).catch(e=>console.warn(k,e));
   const files={shut:'face-shut.webp',open:'face-open.webp',wall:'wall.jpg'},n=Object.keys(files).length;let left=n;for(const k in files)new THREE.TextureLoader().load(files[k],t=>{tx[k]=t;$('play').textContent=`Loading ${n-(--left)} of ${n}`;if(left)return;try{build();$('play').disabled=false;$('play').textContent='Start the shift';requestAnimationFrame(frame)}catch(e){fail(e)}},undefined,()=>fail(files[k]+' did not load'));
 }
-window.nine={me,buf,flip,pick,start,step,get S(){return S},get mode(){return mode},set mode(v){mode=v},get cam(){return cam},set cam(v){cam=v;feedT=0;cams()},get ghost(){return ghost},set ghost(v){ghost=v},get eatT(){return eatT}};
+window.nine={get nt(){return nt},set nt(v){nt=v},set open_(v){open_=v;nights()},held:()=>held,hold(o){held=o},ropeAt,FACTS,told_:()=>told,me,buf,flip,pick,start,step,get S(){return S},get mode(){return mode},set mode(v){mode=v},get cam(){return cam},set cam(v){cam=v;feedT=0;cams()},get ghost(){return ghost},set ghost(v){ghost=v},get eatT(){return eatT}};
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot();
 }
