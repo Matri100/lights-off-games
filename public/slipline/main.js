@@ -52,7 +52,7 @@ function hud(raw){
 }
 function drain(){for(const [k,v] of S.out.splice(0)){
   VIEW.event(S,k,v);SOUND.event(S,k,v);
-  if(k==='points'){if(v.label)pop(v)}else if(k==='line')S.lined=(S.lined||0)+1;else if(k==='zip')S.zips=(S.zips||0)+1;else if(k==='combo')msg(`${v} combo`,1.2,'hot');else if(k==='drop')msg('Delivered',1.5,'hot');else if(k==='rescue')msg(v?'Reserve line!':'Last reserve line!',1.8,v?'cool':'bad');else if(k==='gust')msg(v>0?'Wind from the left':'Wind from the right',1.8,'cool');else if(k==='crack')msg('It won’t hold!',1.1,'bad');else if(k==='dropped'&&v>2)msg('Combo lost',.9);else if(k==='over')over(v)}
+  if(k==='points'){if(v.label)pop(v)}else if(k==='line')S.lined=(S.lined||0)+1;else if(k==='zip')S.zips=(S.zips||0)+1;else if(k==='combo'){if(v%10===0)msg(`${v} combo!`,1.2,'hot')}else if(k==='drop')msg('Delivered',1.5,'hot');else if(k==='rescue')msg(v?'Reserve line!':'Last reserve line!',1.8,v?'cool':'bad');else if(k==='gust')msg(v>0?'Wind from the left':'Wind from the right',1.8,'cool');else if(k==='crack')msg('It won’t hold!',1.1,'bad');else if(k==='dropped'&&v>2)msg('Combo lost',.9);else if(k==='over')over(v)}
 }
 /* ---------- controls: a mouse and keys, or fingers ---------- */
 const keys={};let drag=false,locked=false,px=0,py=0,mouse=false;const view=$('view'),fingers=new Map();
