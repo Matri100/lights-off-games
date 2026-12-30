@@ -9,7 +9,7 @@ const CYC=12;function cars(t,x,z,R,f){for(const L of W.lines){const c=L.ax?z:x,u
     for(let lane=0;lane<(L.wide?4:2);lane++){const dir=lane%2?1:-1,off=(lane<2?(L.wide?3.6:3.4):7.6)*dir;for(let n=0;n<len;n++){if(W.hash(L.k*7+lane,n,L.ax+40)>(L.wide?.62:.42))continue;const s=(((n+F)%len)+len)%len,p=dir>0?L.a*64+s*64+40:L.b*64-s*64-40;if(Math.abs(p-u)>R)continue;const id=L.k*4000+lane*400+n*2+L.ax,along=L.ax?p:m-off,acr=L.ax?m+off:p;f(along,acr,L.ax?dir:0,L.ax?0:dir,v,id)}}}}
 function make(){
   const p={x:32+8,y:49,z:-13*0,vx:0,vy:0,vz:0,yaw:0,pitch:-.05,on:'air',base:null,line:null,wall:null,zip:null,perch:false,air:0,hop:1,dash:1,flip:null,buf:0,cd:0,side:1,lean:0,run:0,roll:0,slam:0,still:0,lift:0,wish:0,vault:0};
-  const S={p,t:0,W,near:[],col:[],out:[],flow:0,chain:0,best:0,bank:0,letters:new Set(),marks:new Set(),areas:new Set(),d:0,slow:1,hit:0,dist:0,top:0,swings:0,flips:0,stats:{},in:{f:0,r:0,hold:false,dive:false,jump:false},ships:[],area:0};
+  const S={p,t:0,W,near:[],col:[],out:[],flow:0,chain:0,recent:[],best:0,bank:0,letters:new Set(),marks:new Set(),areas:new Set(),d:0,slow:1,hit:0,dist:0,top:0,swings:0,flips:0,stats:{},in:{f:0,r:0,hold:false,dive:false,jump:false},ships:[],area:0};
   const emit=(k,v)=>S.out.push([k,v]);S.cars=(x,z,R,f)=>cars(S.t,x,z,R,f);S.lake=lake;
   /* ---------- what's around you ---------- */
   let ci=1e9,cj=1e9;function around(){const i=Math.floor(p.x/64),j=Math.floor(p.z/64);if(i===ci&&j===cj)return;ci=S.i=i;cj=S.j=j;S.near=[];for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)S.near.push(W.block(i+a,j+b));S.col=S.near.filter(b=>Math.abs(b.i-i)<2&&Math.abs(b.j-j)<2);const d=W.district(i,j);if(d>=0&&d!==S.area||!S.areas.size){S.area=d;const nw=!S.areas.has(d);S.areas.add(d);emit('area',{d,nw})}}
@@ -44,8 +44,8 @@ function make(){
     L.sort((a,b)=>a.q-b.q);for(const o of L.slice(0,8)){if(!clear(p.x,p.y+1.4,p.z,o.x,o.y+.9,o.z,null))continue;const [h]=top(o.x,o.z,o.y+3.5);if(h>o.y+.05)continue;return o}return null}S.perchAt=perchAt;
   /* ---------- flow: points for style, banked when you come to rest ---------- */
   const mult=()=>1+Math.min(30,Math.max(0,S.chain-1))*.15;S.mult=mult;
-  function style(n,label,q=1){S.chain+=q;const v=Math.round(n*mult()/10)*10;S.flow+=v;S.rest=0;emit('style',{n:v,label});return v}
-  function bank(){if(S.flow<1){S.chain=0;return}const f=Math.round(S.flow);S.flow=0;S.chain=0;if(f>=200)emit('bank',{f,best:f>S.best});S.best=Math.max(S.best,f)}
+  function style(n,label,q=1){let same=0;for(const l of S.recent)if(l===label)same++;S.recent.push(label);if(S.recent.length>9)S.recent.shift();n/=1+same*.8;S.chain+=q/(1+same*.5);const v=Math.round(n*mult()/10)*10;S.flow+=v;S.rest=0;emit('style',{n:v,label});return v}
+  function bank(){if(S.flow<1){S.chain=0;return}const f=Math.round(S.flow);S.flow=0;S.chain=0;S.recent.length=0;if(f>=200)emit('bank',{f,best:f>S.best});S.best=Math.max(S.best,f)}
   /* ---------- your moves ---------- */
   function attach(){
     if(p.line||p.cd>0)return false;const o=reach();if(!o)return false;const [fx,fz]=heading(),py=p.y+1.3;
@@ -91,7 +91,7 @@ function make(){
       const s=((p.x-l.ax)*l.fx+(p.z-l.az)*l.fz)/l.L;if(l.t>.5&&I.f>0&&(s>.4&&p.vy<1||s>.76)){letGo('auto');return}dodge(dt);const [h]=top(p.x,p.z,p.y+1);if(p.y<h+.35&&h>-100){p.y=h+.35;p.vy=Math.max(p.vy,.5);if(!l.skim){l.skim=1;style(80,'Street skim');emit('skim')}}}
     else if(p.on==='ground'){return walk(dt)}else if(p.on==='wall'){return climb(dt)}
     else{ // in the air
-      p.air+=dt;if(p.buf>0&&p.air>.05){p.buf=0;if(!p.flip&&p.vault<=0){p.flip={t:0,n:S.flips++};if(p.hop){p.hop=0;p.vy=Math.max(p.vy,0)+8.5}style(100,['Front flip','Back flip','Twist','Corkscrew'][S.flips%4]);emit('flip')}}
+      p.air+=dt;if(p.buf>0&&p.air>.05){p.buf=0;if(!p.flip&&p.vault<=0){p.flip={t:0,n:S.flips++};if(p.hop){p.hop=0;p.vy=Math.max(p.vy,0)+8.5}style(100,['Front flip','Back flip','Twist','Corkscrew'][p.flip.n%4]);emit('flip')}}
       p.dive=I.dive&&p.vy<9;p.vy-=T.g*(p.dashT>0?.2:p.dive?1.9:p.vy>0&&I.jump?.72:1)*dt;p.vy=Math.max(p.vy,p.dive?-78:-56);steer(dt,p.dive?1.3:2,p.dive?14:p.lift>0?16:9,p.dive?46:22);dodge(dt);const k=1-.0009*hyp(p.vx,p.vz)*dt;p.vx*=k;p.vz*=k;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt}
     const v=-p.vy,q=touch();if(q){if(q.ny===1){land(q.b,v);return}if(q.ny===-1)p.vy=Math.min(p.vy,-2);else{hitWall(q);return}}
     const h=street(p.x,p.z);if(p.y<=h){p.y=h;land(null,v);if(lake(p.x,p.z))emit('splash',v)}

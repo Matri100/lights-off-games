@@ -1,14 +1,14 @@
 // Serves everything in /public. No dependencies.
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), scores = require('./scores');
 const root = path.join(__dirname, 'public'), files = new Map();
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary', '.json': 'application/json' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary', '.json': 'application/json', '.bin': 'application/octet-stream' };
 (function load(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, e.name), ext = path.extname(e.name);
     if (e.isDirectory()) load(full);
     else if (types[ext]) {
       const body = fs.readFileSync(full);
-      files.set('/' + path.relative(root, full).split(path.sep).join('/'), { body, ext, gzip: ext === '.js' ? zlib.gzipSync(body) : null, tag: '"' + crypto.createHash('sha1').update(body).digest('hex').slice(0, 16) + '"' });
+      files.set('/' + path.relative(root, full).split(path.sep).join('/'), { body, ext, gzip: ext === '.js' || ext === '.bin' ? zlib.gzipSync(body) : null, tag: '"' + crypto.createHash('sha1').update(body).digest('hex').slice(0, 16) + '"' });
     }
   }
 })(root);

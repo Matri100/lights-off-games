@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const DIR = process.env.DATA_DIR || (fs.existsSync('/data') ? '/data' : path.join(__dirname, '.data'));
 fs.mkdirSync(DIR, { recursive: true });
 // the most anyone could plausibly score in s seconds, for each game
-const GAMES = { 'neon-freefall': s => 20000 + s * 1200 + s * s * 9, 'long-shadow': s => 20000 + s * 1200 + s * s * 9, 'slipline': s => 20000 + s * 1200 + s * s * 9 }, FIRST = 'neon-freefall';
+const GAMES = { 'neon-freefall': s => 20000 + s * 1200 + s * s * 9, 'long-shadow': s => 20000 + s * 1200 + s * s * 9, 'slipline': s => 20000 + s * 1200 + s * s * 9, 'slipline-flow': s => 20000 + s * 1200 + s * s * 9 }, FIRST = 'neon-freefall';
 const file = g => path.join(DIR, g + '.jsonl'), KEY = path.join(DIR, 'secret');
 if (!fs.existsSync(KEY)) fs.writeFileSync(KEY, crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
 const secret = fs.readFileSync(KEY, 'utf8'), DAY = 864e5, TOP = 20;
