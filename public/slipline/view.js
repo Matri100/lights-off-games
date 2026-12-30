@@ -218,5 +218,5 @@ function size(){const w=innerWidth,h=innerHeight,r=R3.getPixelRatio();R3.setSize
 let slow=0,frames=0,seen=0,dry=false;
 function pace(raw){if(document.hidden||++seen<20||raw>5){slow=frames=0;return}slow+=raw;frames++;if(slow<1.4||frames<4)return;const a=slow/frames;slow=frames=0;if(tier<3&&a>[.021,.027,.045][tier]){tier++;R3.setPixelRatio([0,1,.8,.55][tier]);if(tier>=2){sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}if(tier===3)bloom.enabled=false;size()}}
 function project(x,y,z){A.set(x,y,z).project(cam);return{x:(A.x*.5+.5)*innerWidth,y:(-.5*A.y+.5)*innerHeight,on:A.z<1&&Math.abs(A.x)<1.02&&Math.abs(A.y)<1.02,behind:A.z>=1,nx:A.x,ny:A.y}}
-return{init,draw,event,reset,pace,project,get tier(){return tier},get info(){return R3.info.render},get cam(){return cam},get hero(){return hero},settle(v){dark=v;cp=null},set dry(v){dry=v}};
+return{init,draw,event,reset,pace,project,get tier(){return tier},get info(){return R3.info.render},get parts(){return{...I,sky,sea,wall,hero:hero.root,fin,bloom,R3}},get cam(){return cam},get hero(){return hero},settle(v){dark=v;cp=null},set dry(v){dry=v}};
 })();
