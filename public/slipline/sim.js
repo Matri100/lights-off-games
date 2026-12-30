@@ -102,7 +102,7 @@ function make(R=Math.random){
       if(p.y>b.y1-.5){p.on=null;p.wall=null;p.air=0;p.vy=9.5;p.vx-=w.nx*6;p.vz-=w.nz*6;emit('jump');return}
       const q=touch();if(q&&q.ny===1&&q.b!==b)roof(q.b);if(p.y<S.sea-3)fall();return}
     else{ // falling, with style
-      p.air+=dt;if(p.buf>0){p.buf=0;if(!p.flip&&p.air>.08){p.flip={t:0,n:S.flips};S.flips++;if(p.hop){p.hop=0;p.vy=Math.max(p.vy,0)+8}chain();add(100,['Front flip','Back flip','Twist','Corkscrew'][S.flips%4]);emit('flip')}}
+      p.air+=dt;if(p.buf>0&&p.air>.04){p.buf=0;if(!p.flip){p.flip={t:0,n:S.flips};S.flips++;if(p.hop){p.hop=0;p.vy=Math.max(p.vy,0)+8}chain();add(100,['Front flip','Back flip','Twist','Corkscrew'][S.flips%4]);emit('flip')}}
       p.dive=I.dive&&p.vy<8;p.vy-=T.g*(p.zipT>0?.15:p.dive?1.9:1)*dt;p.vy=Math.max(p.vy,p.dive?-74:-52);steer(dt,p.dive?1.2:1.7,p.dive?14:7,p.dive?44:24);dodge(dt);const k=1-.0009*hyp(p.vx,p.vz)*dt;p.vx*=k;p.vz*=k;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt}
     const q=touch();if(q){if(q.ny===1){if(p.line)letGo(true);const hd=-p.vy;emit('land',hd);roof(q.b)}else if(q.ny===-1){p.vy=Math.min(p.vy,-3);emit('bump')}else onWall(q)}
     if(p.y<S.sea-3)fall()}

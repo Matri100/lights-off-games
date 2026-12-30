@@ -213,10 +213,10 @@ function draw(S,raw,mode){
   for(const l of booms){if(l.life>0){l.life-=dt*2.2;l.intensity=Math.max(0,l.life)**2*l.k}else l.intensity=0}
   const PA=pts.geometry.attributes,pa=PA.position.array,ca=PA.c.array,ss=PA.s.array;for(let i=0;i<PN;i++){const o=pd[i];if(o.l<=0){ss[i]=0;continue}o.l-=dt;const u=Math.min(1,1-o.l/o.m),k=1-u,dg=o.drag?Math.exp(-o.drag*dt):1;o.vx*=dg;o.vz*=dg;o.vy=o.vy*dg-o.grav*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt;pa[i*3]=o.x;pa[i*3+1]=o.y;pa[i*3+2]=o.z;ss[i]=lerp(o.s0,o.s1,o.a?Math.sqrt(u):u);const f=o.a?Math.min(1,u*8)*k:k,q=1-dark*.6*(o.a?1:0);ca[i*4]=o.r*f*q;ca[i*4+1]=o.g*f*q;ca[i*4+2]=o.b*f*q;ca[i*4+3]=o.a*f}for(const k of['position','c','s'])PA[k].needsUpdate=true;
   const f=fin.uniforms;hurtK*=Math.exp(-3.4*raw);f.t.value=time%100;f.hurt.value=hurtK;f.sp.value=calm?0:clamp((v-28)/36,0,1);f.storm.value=play||mode==='over'?clamp(1-(gap-2)/42,0,1):0;f.fade.value=lerp(f.fade.value,mode==='over'&&S.over==='fell'?.55:0,1-Math.exp(-2*raw));
-  R3.info.reset();comp.render()}
+  if(dry)return;R3.info.reset();comp.render()}
 function size(){const w=innerWidth,h=innerHeight,r=R3.getPixelRatio();R3.setSize(w,h,false);comp.setPixelRatio(r);comp.setSize(w,h);if(tier)bloom.setSize(w*r/2,h*r/2);cam.aspect=w/h;cam.updateProjectionMatrix();fin.uniforms.asp.value=w/h;pts.material.uniforms.px.value=h*r/2/Math.tan(cam.fov*Math.PI/360)}
-let slow=0,frames=0,seen=0;
+let slow=0,frames=0,seen=0,dry=false;
 function pace(raw){if(document.hidden||++seen<20||raw>5){slow=frames=0;return}slow+=raw;frames++;if(slow<1.4||frames<4)return;const a=slow/frames;slow=frames=0;if(tier<3&&a>[.021,.027,.045][tier]){tier++;R3.setPixelRatio([0,1,.8,.55][tier]);if(tier>=2){sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}if(tier===3)bloom.enabled=false;size()}}
 function project(x,y,z){A.set(x,y,z).project(cam);return{x:(A.x*.5+.5)*innerWidth,y:(-.5*A.y+.5)*innerHeight,on:A.z<1&&Math.abs(A.x)<1.02&&Math.abs(A.y)<1.02,behind:A.z>=1,nx:A.x,ny:A.y}}
-return{init,draw,event,reset,pace,project,get tier(){return tier},get info(){return R3.info.render},get cam(){return cam},get hero(){return hero},settle(v){dark=v}};
+return{init,draw,event,reset,pace,project,get tier(){return tier},get info(){return R3.info.render},get cam(){return cam},get hero(){return hero},settle(v){dark=v;cp=null},set dry(v){dry=v}};
 })();
