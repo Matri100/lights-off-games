@@ -5,6 +5,9 @@ const KINDS = [
   { id: 'horror', title: 'Horror', note: 'Sudden, very loud scares. Not for young children.' }
 ];
 const GAMES = [
+  { slug: 'slipline', kind: 'action', title: 'Slipline', font: 'Bricolage Grotesque', color: '#ffb02e',
+    pitch: 'Swing through an endless city above the clouds, with a storm on your heels. Hold to throw a line, let go to fly.',
+    facts: ['Endless swinging', 'Shared scoreboard', 'Phones and computers'] },
   { slug: 'long-shadow', kind: 'action', title: 'Long Shadow', font: 'Big Shoulders Display', color: '#ff9a3c',
     pitch: 'The sun kills you, and the only shade is moving. Surf the dunes, bring down walking giants, and find the next shadow before you burn.',
     facts: ['Endless, and hotter every day', 'Shared scoreboard', 'Computer and mouse only'] },

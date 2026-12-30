@@ -80,7 +80,7 @@ function rebuild(S){ // when you've moved to the next block, lay the city out ag
 function heavens(){
   sky=new THREE.Mesh(new THREE.SphereGeometry(4000,40,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{...U},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 d;${LIB}
   void main(){vec3 n=normalize(d);float y=n.y;vec3 hz=air(n);vec3 c=mix(hz,mix(vec3(.07,.25,.52),vec3(.09,.10,.17),dk),1.-exp(-max(y,0.)*2.9));float s=dot(n,sd);c+=sc*(pow(max(s,0.),420.)*.8+pow(max(s,0.),22.)*.06)*(1.-dk);c+=sc*smoothstep(.9993,.9996,s)*14.*(1.-dk);
-  float az=atan(n.x,-n.z);
+  float az=abs(atan(n.x*.17-n.z*.98,n.x*.98+n.z*.17));
   for(int i=0;i<2;i++){float k=float(i);vec2 q=vec2(az*(5.+k*4.)+t*.004*(1.+k)+k*7.,y*(9.+k*7.));float f=fbm(q+fbm(q*1.7)*.8);float top=.20-k*.07+.17*ns(vec2(az*2.3+k*9.,1.));float m=smoothstep(.42,.60,f+(top-y)*2.1)*smoothstep(-.02,.05,y+.03);float l=clamp((f-fbm(q+vec2(-.16*sign(sin(az+.6)),.22)))*3.4+.52,0.,1.);vec3 cc=mix(mix(vec3(.38,.44,.62),vec3(1.30,1.0,.74),l)+fb*.30*pow(max(s,0.),6.),vec3(.13,.13,.19)+fl*vec3(.7,.75,1.)*l,dk);c=mix(c,mix(cc,hz,.24+k*.22),m*.92);}
   gl_FragColor=vec4(mix(hz,c,smoothstep(-.03,.03,y)),1.);}`}));sky.frustumCulled=false;sky.renderOrder=-2;scene.add(sky);
   const g=new THREE.PlaneGeometry(2600,2600,1,1).rotateX(-Math.PI/2);sea=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...U},vertexShader:'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',fragmentShader:`varying vec3 w;${LIB}
