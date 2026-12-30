@@ -2,7 +2,7 @@
 
 A small site for browser games. Horror: Deep End, Under the Bed, Zielona Linia, Outpost Nine and Lost Child. Action: Slipline, Long Shadow and Neon Freefall.
 
-Slipline draws everything itself. The other action games’ models and pictures are fetched and shrunk by `npm run build`. Their scoreboards are in `scores.js`, which keeps scores in `/data` (a Railway volume) or in `.data` on your own computer.
+The action games’ models and pictures are fetched and shrunk by `npm run build`. Slipline’s are all public domain: skies and materials from Poly Haven, murals from the Art Institute of Chicago. Its city is in `world.js` and its movement in `sim.js`; `node tools/slip-bot.js` lets a robot play it. Their scoreboards are in `scores.js`, which keeps scores in `/data` (a Railway volume) or in `.data` on your own computer.
 
 ## Put it on Railway from this folder
 

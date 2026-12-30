@@ -16,7 +16,8 @@ const LIB=`uniform float t,sm,rA,rB,gA,gB,lamp,far,wind;uniform vec3 sd,sc,cl,cs
 float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=0.,b=.5;for(int i=0;i<4;i++){a+=b*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p;b*=.5;}return a;}
-vec3 skyTex(vec3 d,float l){float u=atan(d.z,d.x)*.1591549,v=1.-acos(clamp(d.y,-1.,1.))*.3183099/.520833;v=max(v,.012);vec3 a=textureLod(sA,vec2(u+rA,v),l).rgb;a*=a*gA;if(sm<.002)return a;vec3 b=textureLod(sB,vec2(u+rB,v),l).rgb;return mix(a,b*b*gB,sm);}
+vec3 st(sampler2D s,float u,float v,float l){vec3 a=textureLod(s,vec2(u,v),l).rgb;float e=abs(fract(u+.5)-.5);if(e<.02)a=mix(a,textureLod(s,vec2(-u,v),l).rgb,.5*(1.-e/.02));return a*a;}
+vec3 skyTex(vec3 d,float l){float u=atan(d.z,d.x)*.1591549,v=1.-acos(clamp(d.y,-1.,1.))*.3183099/.520833;v=max(v,.012);vec3 a=st(sA,u+rA,v,l)*gA;if(sm<.002)return a;return mix(a,st(sB,u+rB,v,l)*gB,sm);}
 vec3 air(vec3 v){vec3 h=skyTex(normalize(vec3(v.x,max(v.y,.0)*.5+.035,v.z)),5.);float g=max(dot(normalize(v.xz+1e-4),normalize(sd.xz)),0.);return h*.92+sc*.055*pow(g,5.);}
 vec3 haze(vec3 c,vec3 w){vec3 v=w-cameraPosition;float d=length(v);v/=max(d,.01);float f=1.-exp(-pow(d/far,1.45));f=max(f,(1.-exp(-d/420.))*smoothstep(26.,-6.,w.y)*.42);f=max(f,smoothstep(-6.,-52.,w.y)*.94);if(f<.006)return c;return mix(c,air(v),clamp(f,0.,1.));}`;
 const mats=[];
