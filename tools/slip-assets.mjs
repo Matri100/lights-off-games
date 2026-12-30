@@ -1,0 +1,16 @@
+// Runs when the site is built: fetches Slipline's skies, wall and ground materials and murals. All of them are public domain.
+// Skies and materials: Poly Haven (CC0). Murals: Art Institute of Chicago, public domain collection.
+import sharp from 'sharp'; import fs from 'node:fs';
+const OUT = new URL('../public/slipline/', import.meta.url).pathname, LIVE = 'https://lights-off-games-production.up.railway.app/slipline/', PH = 'https://dl.polyhaven.org/file/ph-assets/', ART = 'https://www.artic.edu/iiif/2/';
+const SKY = ['kloofendal_48d_partly_cloudy_puresky', 'table_mountain_2_puresky', 'belfast_sunset_puresky', 'qwantani_moonrise_puresky'];
+const MAT = { plaster: 'plastered_wall', brick: 'red_brick_03', concrete: 'concrete_wall_008', marble: 'marble_01', roof: 'clay_roof_tiles_02', asphalt: 'asphalt_02', stones: 'cobblestone_floor_08', tiles: 'stone_tiles_02', grass: 'leafy_grass', bark: 'bark_brown_02', slab: 'concrete_floor_02', slate: 'roof_tiles_14' };
+const MUR = ['b3974542-b9b4-7568-fc4b-966738f61d78', 'cc5fce96-3635-35da-e7fd-a68f4b2a26c3', 'bbb6d024-f931-2e2f-eb95-750991834b1c', '3aa79682-996a-0ce4-f2dc-3eb802e9d503', 'c047003a-949c-a581-7c5a-2c415e8cac75', 'dc8ddb3e-34bd-fe6e-76ce-47ca75a5a6cb', 'cc8c005c-1a21-13dd-9a40-795e43c4c5c5'];
+const UA = { headers: { 'User-Agent': 'lights-off-games build (github.com/Matri100/lights-off-games)', 'AIC-User-Agent': 'lights-off-games (github.com/Matri100/lights-off-games)' } };
+const get = async u => { for (let i = 0; ; i++) { try { const r = await fetch(u, UA); if (!r.ok) throw new Error(r.status + ' ' + u); return Buffer.from(await r.arrayBuffer()); } catch (e) { if (i >= 2) throw e; await new Promise(r => setTimeout(r, 1200 * (i + 1))); } } };
+fs.mkdirSync(OUT, { recursive: true });
+async function make(name, f) { if (fs.existsSync(OUT + name) && process.env.KEEP) return; let b; try { b = await f(); } catch (e) { console.warn(name, 'could not be made:', e.message, '- copying it from the live site'); try { b = await get(LIVE + name); } catch (e2) { console.warn(name, 'is missing. the game paints its own instead'); return; } } fs.writeFileSync(OUT + name, b); console.log(name, b.length); }
+await Promise.all([
+  ...SKY.map((s, i) => make(`sky${i}.jpg`, async () => { const b = await sharp(await get(PH + 'HDRIs/extra/Tonemapped%20JPG/' + s + '.jpg'), { limitInputPixels: false }).resize(3072, 1536, { fit: 'fill' }).toBuffer(); return sharp(b).extract({ left: 0, top: 0, width: 3072, height: 800 }).jpeg({ quality: 82 }).toBuffer(); })),
+  ...Object.entries(MAT).map(([k, t]) => make(`t_${k}.jpg`, async () => sharp(await get(`${PH}Textures/jpg/1k/${t}/${t}_diff_1k.jpg`)).resize(1024, 1024, { fit: 'fill' }).jpeg({ quality: 78 }).toBuffer())),
+  make('murals.jpg', async () => { const W = 512, H = 640, parts = []; let n = 0, bad = 0; for (const id of MUR) { try { parts.push({ input: await sharp(await get(ART + id + '/full/843,/0/default.jpg')).resize(W, H, { fit: 'cover', position: 'attention' }).toBuffer(), left: (n % 4) * W, top: (n >> 2) * H }); } catch (e) { bad++; console.warn('mural', id, e.message); } n++; } if (bad > 3) throw new Error('too few murals'); return sharp({ create: { width: 2048, height: 1280, channels: 3, background: '#b7a88c' } }).composite(parts).jpeg({ quality: 82 }).toBuffer(); }),
+]);
