@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Slipline</title>
+<meta name="description" content="Swing through an endless city above the clouds with a storm on your heels. Works on phones and computers.">
+<meta property="og:title" content="Slipline">
+<meta property="og:description" content="Swing through an endless city above the clouds with a storm on your heels. Works on phones and computers.">
+<meta property="og:image" content="__ORIGIN__/art/slipline.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75,700;12..96,75,800&family=Instrument+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d2c35;--ink:#fffaf0;--dim:#c4dcd9;--hot:#ffb02e;--cy:#7ff0dc;--am:#ffcf6b;--c:"Bricolage Grotesque","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1{font:800 clamp(60px,9.6vw,140px)/.86 var(--c);font-stretch:75%;margin:0 0 18px;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0 0 18px;max-width:46ch}button{font:700 17px/1 "Instrument Sans",system-ui,sans-serif;border:0;border-radius:3px;cursor:pointer;color:inherit;background:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--cy);outline-offset:3px}button:disabled{opacity:.6;cursor:default}
+.menu{position:fixed;inset:0;z-index:8;overflow:auto;text-shadow:0 1px 12px #0d2c35;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,390px);gap:28px clamp(24px,5vw,80px);align-items:end;padding:clamp(20px,4.4vw,64px);background:linear-gradient(90deg,#0d2c35e0 0,#0d2c3578 45%,#0d2c3518 70%,#0d2c3540 100%)}
+#play{min-height:58px;padding:0 34px;font:800 30px/1 var(--c);background:var(--hot);color:#2b1a00}#play:hover:enabled{background:#ffc45e}
+.row{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}.home{color:inherit;font-weight:700;display:inline-flex;align-items:center;min-height:50px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 18px;margin:0 0 22px;color:var(--dim)}dt{color:var(--ink);font-weight:700}dd{margin:0}
+#stats dd{color:var(--ink);font-variant-numeric:tabular-nums}#stats dt{color:var(--dim);font-weight:500}#rank{color:var(--cy);font-weight:700;min-height:1.5em;margin-bottom:12px}#warn{color:var(--am)}
+label{display:flex;align-items:center;gap:12px;color:var(--dim);margin-top:16px}input[type=range]{accent-color:var(--cy);width:150px;min-height:32px}
+#board{background:#103a44e6;padding:20px 20px 16px;border-radius:4px;align-self:end}#board h2{font:800 34px/1 var(--c);margin:0 0 10px}
+.tabs{display:flex;gap:4px;margin-bottom:8px}.tabs button{min-height:40px;padding:0 14px;color:var(--dim);font-size:15px}.tabs button[aria-selected=true]{background:#1d5a62;color:var(--ink)}
+#rows{list-style:none;margin:0 0 12px;padding:0;min-height:300px}#rows li{display:grid;grid-template-columns:2.1em minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:4px 6px;border-radius:2px;line-height:1.35}#rows li.none{display:block;color:var(--dim)}#rows .r{color:var(--dim);font-variant-numeric:tabular-nums}#rows .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rows .s{font-weight:700;font-variant-numeric:tabular-nums}#rows .you{background:var(--cy);color:#06302b}#rows .you .r{color:#06302b}
+#who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;justify-content:space-between}#name{font-weight:700;color:var(--cy)}#roll{min-height:40px;padding:0 12px;background:#1d5a62;font-size:15px}#boardNote{margin:8px 0 0;color:var(--am);font-size:15px}
+#mute{position:fixed;right:14px;top:12px;z-index:9;min-height:40px;padding:0 14px;background:#103a44cc;font-size:14px}
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;text-shadow:0 0 10px #0d2c35,0 1px 3px #0d2c35;font-family:var(--c);font-weight:800}
+#top{position:absolute;left:0;right:0;top:14px;text-align:center}#score{font-size:60px;line-height:.9;font-variant-numeric:tabular-nums}#combo{font-size:46px;line-height:1;color:var(--hot)}#chain{font-size:22px;line-height:1.1;font-weight:600}
+.bar{height:7px;background:#0d2c35a0;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;transform-origin:left;background:var(--ink)}#comboBox{width:170px;margin:5px auto 0;opacity:0}#comboBox.show{opacity:1}#fall{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:40px;color:var(--am);opacity:0}#fall.show{opacity:1}#comboBar{background:var(--hot)!important}
+#lb{position:absolute;left:0;right:0;margin:auto;bottom:22px;width:min(420px,52vw);text-align:center}#gapBox{height:10px;border-radius:5px;overflow:hidden}#gapBar{background:var(--cy)!important}#state{font:700 21px/1.3 var(--c)}#lb.warn #gapBar{background:#ff6a4d!important}#lb.warn #state{color:#ff9a7f}
+#rb{position:absolute;right:26px;bottom:24px;text-align:right;font:700 19px/1.4 var(--c);color:var(--dim)}#rb span{display:block}#rb .on{color:var(--cy)}#lt{position:absolute;left:22px;top:14px;font:800 24px/1.2 var(--c)}#lt small{display:block;font:700 17px/1.3 var(--c);color:var(--dim)}
+.mk{position:absolute;left:0;top:0;opacity:0;font:800 20px/1 var(--c);white-space:nowrap;color:var(--am)}.mk.show{opacity:1}.mk i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;border:4px solid var(--am);box-shadow:0 0 0 2px #0d2c35a0}.mk span{position:absolute;left:17px;top:-10px}.mk.left span{left:auto;right:17px}
+#pads{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:none;gap:12px;pointer-events:auto;touch-action:none}#pads button{width:78px;height:78px;border-radius:50%;background:#103a44b0;border:3px solid #fffaf080;font:800 18px/1 var(--c);touch-action:none}#pads button:active,#pads button.on{background:var(--hot);color:#2b1a00}body.touch #pads{display:flex}body.touch #rb,body.touch #cross{display:none}body.touch #lb{left:18px;right:auto;margin:0;width:38vw;text-align:left;bottom:max(20px,env(safe-area-inset-bottom))}
+#cross{position:absolute;left:50%;top:50%;--g:9px}#cross b{position:absolute;background:var(--ink);box-shadow:0 0 5px #0d2c35}#cross b:nth-child(-n+2){width:9px;height:2px;top:-1px}#cross b:nth-child(n+3){width:2px;height:9px;left:-1px}#cross b:nth-child(1){right:var(--g)}#cross b:nth-child(2){left:var(--g)}#cross b:nth-child(3){bottom:var(--g)}#cross b:nth-child(4){top:var(--g)}
+#cross u{position:absolute;left:-1.5px;top:-1.5px;width:3px;height:3px;border-radius:50%;background:var(--ink)}#cross s{position:absolute;inset:0;opacity:0;transform:rotate(45deg)}#cross s::before,#cross s::after{content:"";position:absolute;background:#fff}#cross s::before{left:-15px;top:-1px;width:30px;height:2.5px}#cross s::after{top:-15px;left:-1px;height:30px;width:2.5px}#cross.hit s{opacity:1}#cross.head s::before,#cross.head s::after{background:var(--am)}
+#hookAt{position:absolute;left:0;top:0;opacity:0}#hookAt.show{opacity:.95}#hookAt i{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border:3px solid var(--ink);border-radius:50%;box-shadow:0 0 0 1.5px #0d2c3590}
+#msg{position:absolute;left:0;right:0;top:max(24%,190px);text-align:center;font-size:44px;line-height:1}#msg.hot{color:var(--hot)}#msg.bad{color:var(--am)}#msg.cool{color:var(--cy)}#tip{position:absolute;left:16px;right:16px;bottom:17%;margin:auto;text-align:center;font:600 29px/1.15 var(--c);max-width:24em}#use{position:absolute;left:0;right:0;top:58%;text-align:center;font-size:26px;color:var(--am)}
+.pop{position:absolute;left:0;top:0;white-space:nowrap;font:600 23px/1 var(--c)}.pop b{font-weight:800;font-size:29px}.pop.air{color:var(--hot)}
+@media(max-width:900px){#score{font-size:46px}#combo{font-size:34px}#msg{font-size:31px;padding:0 20px}#tip{font-size:23px;bottom:24%}.menu{grid-template-columns:minmax(0,1fr);align-items:start}#rows{min-height:0}h1{font-size:68px;margin-top:44px}}
+@media(max-height:700px) and (min-width:901px){#keys{font-size:14px;line-height:1.35}h1{font-size:84px}#rows li{padding:2px 6px}#rows{min-height:240px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="A courier swinging between towers above the clouds"></canvas>
+<div id="hud" hidden>
+  <div id="hoopAt" class="mk"><i></i><span id="hoopD"></span></div><div id="pops"></div><div id="hookAt"><i></i></div>
+  <div id="top"><div id="score">0</div><div id="combo"></div><div class="bar" id="comboBox"><i id="comboBar"></i></div><div id="chain"></div></div>
+  <div id="lt"><span id="km"></span><small id="saves"></small></div>
+  <div id="msg" role="status"></div><div id="tip"></div>
+  <div id="lb"><div id="state"></div><div class="bar" id="gapBox"><i id="gapBar"></i></div></div>
+  <div id="rb"><span id="r-zip">Zip</span><span id="r-hop">Air hop</span></div>
+  <div id="pads"><button type="button" id="b-dive">Dive</button><button type="button" id="b-flip">Flip</button><button type="button" id="b-zip">Zip</button></div>
+</div>
+<button id="mute" type="button" aria-pressed="false">Sound on</button>
+<main class="menu" id="menu">
+  <section>
+    <h1 id="head">Slipline</h1>
+    <p id="text">You carry the post in a city with no ground. Swing from tower to tower, dive for speed and fly through the golden rings to deliver. The storm behind you never stops, so neither do you.</p>
+    <dl id="stats" hidden></dl><p id="rank" role="status"></p>
+    <dl id="keys"><dt>Hold left click</dt><dd>throw a line and swing. Let go on the way up</dd><dt>Mouse</dt><dd>steer</dd><dt>Space</dt><dd>jump, and flip in the air</dd><dt>Shift</dt><dd>dive for speed</dd><dt>Right click or E</dt><dd>zip straight ahead</dd><dt>Esc</dt><dd>pause</dd></dl>
+    <div class="row"><button id="play" type="button" disabled>Loading</button><a class="home" href="/">All games</a></div>
+    <label>Steering speed <input id="sens" type="range" min="0.2" max="3" step="0.05"></label>
+  </section>
+  <aside id="board"><h2>Scoreboard</h2><div class="tabs" role="tablist"><button id="t-day" type="button" role="tab" aria-selected="true">Last 24 hours</button><button id="t-all" type="button" role="tab" aria-selected="false">All time</button></div><ol id="rows"></ol><div id="who"><span>You are <span id="name">…</span></span><button id="roll" type="button" hidden>New name</button></div><p id="boardNote" role="status"></p></aside>
+</main>
+<script src="/lib/three.min.js"></script><script src="/neon-freefall/three-extra.js"></script><script src="sim.js"></script><script src="view.js"></script><script src="sound.js"></script><script src="main.js"></script>
+</body>
+</html>
